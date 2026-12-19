@@ -165,6 +165,7 @@ wss.on('connection', (ws, req) => {
     const now = Date.now(); tokens = Math.min(120, tokens + (now - last) * 0.06); last = now;
     if (tokens < 1) return; tokens--;
     let m; try { m = JSON.parse(raw); } catch { return; }
+    if (m && m.t === 'ping') return sendWs(ws, { t: 'pong' });   // lets a client notice a dead line quickly
     if (!m || m.t !== 'p' || !m.patch || typeof m.patch !== 'object' || Array.isArray(m.patch)) return;
     const next = { ...me.presence }, patch = {};
     for (const [k, v0] of Object.entries(m.patch)) {
@@ -191,6 +192,6 @@ setInterval(() => {
     if (!ws.isAlive) { ws.terminate(); continue; }
     ws.isAlive = false; ws.ping();
   }
-}, 30000);
+}, 10000);   // a phone that vanished without closing is dropped within 20 seconds
 
 server.listen(PORT, () => console.log(`Party Pixels on http://localhost:${PORT}${ADS ? ' (ads on)' : ''}`));
