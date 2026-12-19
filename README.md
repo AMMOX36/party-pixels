@@ -24,7 +24,7 @@ visit after a break takes up to a minute to load.
 
 ## How it works
 
-- `public/index.html` is the whole site and both games. The same file also runs as a
+- `public/index.html` is the hub plus Paint Rush and Box Claim. `public/breach.html` is Breach Line, `public/shiftlink.html` is Shiftlink, `public/disco.js` is the shared music.
   Claude artifact; outside Claude it talks to this server over WebSocket.
 - `server.js` serves the page and relays each room's players. The first player in a room
   is the host and runs the game; everyone else sends their moves and draws the host's state.

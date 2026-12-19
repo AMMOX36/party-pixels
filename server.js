@@ -15,6 +15,9 @@ const ROOM_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
 const FILES = {
   '/': ['index.html', 'text/html; charset=utf-8'],
   '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/breach': ['breach.html', 'text/html; charset=utf-8'],
+  '/shiftlink': ['shiftlink.html', 'text/html; charset=utf-8'],
+  '/disco.js': ['disco.js', 'text/javascript; charset=utf-8'],
 };
 
 const server = http.createServer((req, res) => {
