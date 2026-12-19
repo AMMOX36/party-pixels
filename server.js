@@ -26,7 +26,7 @@ const CONTACT = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(process.env.CONTACT
 const MAX_PEERS = 8;          // per room
 const MAX_PRESENCE = 6000;    // bytes of JSON per player
 const ROOM_RE = /^[a-z0-9][a-z0-9_.-]{0,47}$/;
-const GAMES = { paint: 6, boxes: 4, breach: 6 };   // public room size per game
+const GAMES = { paint: 6, boxes: 4, breach: 6, shift: 4 };   // public room size per game
 
 /* ---------------- static files ---------------- */
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
@@ -72,7 +72,7 @@ const contactLine = CONTACT ? `<p>Questions, feedback or a bug to report? Write 
 const PAGES = {
   '/about': page('About', `<h1>About Party Pixels</h1>
 <p>Party Pixels is a home for quick, original browser games you play together: open a room, send the link, and everyone joins from their own phone or laptop. No downloads and no accounts.</p>
-<p>The games are Paint Rush (a real-time painting race), Breach Line (a 1v1 to 3v3 tactical team shooter), Box Claim (a dots-and-boxes duel) and Shiftlink (a solo alien adventure), all wrapped in an 80s filmi look with an original disco soundtrack.</p>
+<p>The games are Paint Rush (a real-time painting race), Breach Line (a 1v1 to 3v3 tactical team shooter), Box Claim (a dots-and-boxes duel) and Shiftlink (an alien-transformation city adventure you can play solo or with a crew of up to 4), all wrapped in an 80s filmi look with an original disco soundtrack.</p>
 ${contactLine}<p><a href="/privacy">Privacy policy</a></p>`),
   '/privacy': page('Privacy policy', `<h1>Privacy policy</h1>
 <p>Last updated December 2026.</p>
@@ -92,7 +92,7 @@ ${contactLine}`)
 /* ---------------- rooms ---------------- */
 const rooms = new Map(); // name -> Map(peerId -> {ws, presence})
 function counts() {
-  const games = { paint: 0, boxes: 0, breach: 0 }; let total = 0;
+  const games = Object.fromEntries(Object.keys(GAMES).map(g => [g, 0])); let total = 0;
   for (const [name, room] of rooms) { const g = name.split('-')[0]; if (g in games) { games[g] += room.size; total += room.size; } }
   return { games, total };
 }

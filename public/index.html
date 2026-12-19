@@ -493,7 +493,7 @@ const GAMES = {
 };
 const EXTRA = [
   {key:'breach', title:'Breach Line', tag:'1v1 to 3v3', desc:'Tactical team shooter. Attackers plant the charge on Set A or Set B, defenders hold the line and defuse. Pick a role, fill the gaps with bots, first to 4 rounds.', tags:['Live','2 to 6 players','Team shooter'], href:'/breach', c1:'#7a0f4a', c2:'#4a0830', play:'Open a room'},
-  {title:'Shiftlink', tag:'City of Forms', desc:'Transform into three alien forms and save the city of Bayhaven from the Overseer. Solo for now, multiplayer is on the way.', tags:['Solo','Action adventure'], href:'/shiftlink', c1:'#0f5a52', c2:'#083a35', play:'Play'},
+  {key:'shift', title:'Shiftlink', tag:'City of Forms', desc:'Transform into three alien forms and save Bayhaven from the Overseer, solo or with your crew. Roam the city together, fight side by side for the Jodi bonus and take down Sentinels as a team.', tags:['Live','1 to 4 players','Co-op adventure'], href:'/shiftlink#crew-new', c1:'#0f5a52', c2:'#083a35', play:'Play'},
   {title:'Office Run', tag:'Survive the workday', desc:'Retro runner. Dodge meetings, bugs and the manager to survive the workday. Coming to the site soon.', tags:['Solo','Coming soon'], c1:'#7a3a0f', c2:'#4a2208'}
 ];
 const countTag = k => k ? `<span class="tag count" data-count="${k}" hidden></span>` : '';
@@ -748,7 +748,7 @@ document.addEventListener('click', async e=>{
   const game = q.dataset.quick; q.disabled = true;
   const room = window.PP ? await PP.quick(game) : 'pub1';
   q.disabled = false;
-  if(game==='breach') location.href = '/breach#breach-'+room; else location.hash = game+'-'+room;
+  if(game==='breach') location.href = '/breach#breach-'+room; else if(game==='shift') location.href = '/shiftlink#crew-'+room; else location.hash = game+'-'+room;
 });
 $('shareRes').onclick = ()=>{ if(G && G.result && window.PP) PP.sharePoster({name:NICK, ...G.result, url:location.origin+'/'}); };
 {
@@ -760,7 +760,7 @@ $('shareRes').onclick = ()=>{ if(G && G.result && window.PP) PP.sharePoster({nam
 async function pollStats(){
   if(G || !window.PP) return;
   const st = await PP.stats(); if(!st || !st.games) return;
-  for(const k of ['paint','boxes','breach']){ const el = document.querySelector('[data-count="'+k+'"]'); if(!el) continue; const n = +st.games[k]||0; el.hidden = !n; el.textContent = n+' playing now'; }
+  for(const k of ['paint','boxes','breach','shift']){ const el = document.querySelector('[data-count="'+k+'"]'); if(!el) continue; const n = +st.games[k]||0; el.hidden = !n; el.textContent = n+' playing now'; }
   const t = +st.total||0; $('liveNow').hidden = !t; $('liveNow').textContent = t===1 ? '1 player online right now' : t+' players online right now';
 }
 setTimeout(pollStats, 900); setInterval(pollStats, 15000);
