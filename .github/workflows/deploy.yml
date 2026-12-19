@@ -1,0 +1,24 @@
+name: Deploy to Render
+# Render does not redeploy on its own for a service made from a public repo link,
+# so every push to main calls the service's deploy hook instead.
+# One-time setup: Render > party-pixels > Settings > Deploy Hook > copy the URL,
+# then GitHub > this repo > Settings > Secrets and variables > Actions >
+# New repository secret, named RENDER_DEPLOY_HOOK.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start a Render deploy
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "No RENDER_DEPLOY_HOOK secret yet, so nothing was deployed."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK" > /dev/null
+          echo "Render deploy started."
