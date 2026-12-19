@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Party Pixels arcade</title>
 <meta name="claude:search" content="An original browser games portal with live multiplayer rooms. Pick a game, share the room link and play with friends on their own devices, or fill the room with bots. Includes Paint Rush, a real-time tile-painting race, and Box Claim, a turn-based dots-and-boxes duel, in an 80s Bollywood film-poster look with a disco soundtrack. Also links Breach Line, a 3v3 tactical team shooter, and Shiftlink.">
+<meta name="description" content="Free 80s-filmi multiplayer games in your browser. Quick play with strangers or send a room link to friends: Paint Rush, Breach Line 3v3 and Box Claim. No download, no sign-up.">
+<meta name="theme-color" content="#22081c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Party Pixels · full masala multiplayer">
+<meta property="og:description" content="Free browser games to play with your friends. Send a link, everyone joins. Paint Rush, Breach Line 3v3, Box Claim.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<!--ADS-->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -104,15 +115,33 @@ body.ingame #game{display:block}
 body.paint .pad{display:grid}
 @media(hover:hover) and (pointer:fine){body.paint .pad{display:none}}
 .link{font-size:13px;color:var(--dim);overflow-wrap:anywhere;margin-top:8px}
+.livenow{display:inline-flex;gap:8px;align-items:center;font-weight:700;color:var(--teal);margin:14px 0 0}
+.livenow::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--teal);box-shadow:0 0 0 4px rgba(25,195,176,.25)}
+.livenow[hidden]{display:none}
+.cta{display:flex;gap:8px;flex-wrap:wrap}
+.card .cta button.alt{background:var(--panel);color:var(--ink);box-shadow:0 4px 0 #1a0414;border:2px solid var(--line)}
+.tag.count{background:var(--sun);color:#3a0a2a}
+.tag[hidden]{display:none}
+.daily{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:30px;align-items:start}
+.daily p{color:var(--dim);margin:0 0 16px}
+.shareRow{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.shareRow h2{margin-bottom:8px}.shareRow p{margin:0;color:var(--dim)}
+.pp-share{display:flex;gap:10px;flex-wrap:wrap}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+footer a{color:var(--dim)}
+.gbar .pp-btn{min-height:44px}
+#shareRes[hidden]{display:none}
+@media(max-width:860px){.daily{grid-template-columns:1fr}}
 @media(max-width:860px){.hero{grid-template-columns:1fr}.glay{grid-template-columns:1fr}nav a{display:none}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}.marquee::before{animation:none}}
 </style>
 <script src="/disco.js" defer></script>
+<script src="/pp.js" defer></script>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="#home"><i></i>Party Pixels</a>
-  <nav><a href="#home">Games</a><a href="#how">How rooms work</a><button class="alt" data-disco aria-pressed="false">♪ Music off</button></nav>
+  <nav><a href="#home">Games</a><a href="#how">How rooms work</a><button class="alt" data-disco aria-pressed="false">♪ Sound off</button><button data-pp-chip>Lvl 1 · Junior Artiste</button></nav>
 </div></header>
 
 <main id="home">
@@ -122,10 +151,11 @@ body.paint .pad{display:grid}
       <h1>Full masala<span>multiplayer.</span></h1>
       <p>Quick 80s-filmi games that run right in the browser. Open a room, send the link, and the whole gang plays on their own phone or laptop. Nobody online? Bots will fill in.</p>
       <div class="btns">
-        <button id="heroPaint">Play Paint Rush</button>
-        <button class="alt" id="heroBreach">Play Breach Line</button>
-        <button class="alt" id="heroBox">Play Box Claim</button>
+        <button id="heroPaint" data-quick="paint">Quick play: Paint Rush</button>
+        <button class="alt" id="heroBreach" data-quick="breach">Breach Line 3v3</button>
+        <button class="alt" id="heroBox" data-quick="boxes">Box Claim</button>
       </div>
+      <p class="livenow" id="liveNow" hidden></p>
     </div>
     <div class="marquee"><canvas id="demo" width="720" height="480" aria-label="Bots playing Paint Rush"></canvas><small>Now showing: four bots fighting over the dance floor in Paint Rush</small></div>
   </div></div>
@@ -133,6 +163,21 @@ body.paint .pad{display:grid}
   <section class="band"><div class="wrap">
     <h2>Now showing</h2>
     <div class="grid" id="cards"></div>
+    <div class="adslot" data-ad></div>
+  </div></section>
+
+  <section id="daily"><div class="wrap daily">
+    <div>
+      <h2>Today's challenges</h2>
+      <p>Three new challenges every day at midnight. Finish them for bonus XP, keep your day streak alive and climb from Junior Artiste to Legend of the Screen.</p>
+      <button class="alt" data-pp-chip>Lvl 1 · Junior Artiste</button>
+    </div>
+    <ul class="pp-ch" data-pp-challenges></ul>
+  </div></section>
+
+  <section class="band"><div class="wrap shareRow">
+    <div><h2>Bring the whole gang</h2><p>Every game is better with your friends in it. Drop Party Pixels in the group chat.</p></div>
+    <div class="pp-share"><a class="pp-btn" id="shareWa" target="_blank" rel="noopener">Share on WhatsApp</a><a class="pp-btn x" id="shareX" target="_blank" rel="noopener">Post on X</a><button class="alt" id="shareCopy">Copy link</button></div>
   </div></section>
 
   <section id="how"><div class="wrap">
@@ -143,6 +188,7 @@ body.paint .pad{display:grid}
       <div class="step"><b>3. Host starts</b><p>The first player in is the host. They add bots and start the round.</p></div>
       <div class="step"><b>4. Rematch</b><p>Rounds are short. When one ends you are back in the lobby, ready to go again.</p></div>
     </div>
+    <div class="adslot" data-ad></div>
   </div></section>
 </main>
 
@@ -151,6 +197,7 @@ body.paint .pad{display:grid}
     <button class="alt" id="back">← Games</button>
     <h2 id="gTitle">Game</h2>
     <span class="sp"></span>
+    <a class="pp-btn" id="waInvite" target="_blank" rel="noopener">WhatsApp invite</a>
     <button id="copy">Copy invite</button>
   </div>
   <div class="glay">
@@ -166,6 +213,7 @@ body.paint .pad{display:grid}
             <button class="alt" id="addBot">+ Bot</button>
             <button class="alt" id="rmBot">− Bot</button>
           </div>
+          <button id="shareRes" hidden>Share my result poster</button>
         </div></div>
       </div>
       <div class="pad" aria-label="Direction pad">
@@ -191,7 +239,7 @@ body.paint .pad{display:grid}
   </div>
 </div></main>
 
-<footer><div class="wrap">Party Pixels · original games with a retro filmi soul, made for playing together.</div></footer>
+<footer><div class="wrap"><span>Party Pixels · original games with a retro filmi soul, made for playing together.</span><span><a href="/about">About</a> · <a href="/privacy">Privacy</a></span></div></footer>
 
 <script>
 {
@@ -213,15 +261,17 @@ function PaintSim(){
   const freeSlot = () => { for(let i=0;i<6;i++) if(!s.p.some(p=>p.c===i)) return i; return -1; };
   const paint = (x,y,c) => { if(x>=0&&y>=0&&x<W&&y<H){ const i=y*W+x; s.g = s.g.slice(0,i)+c+s.g.slice(i+1);} };
   function add(id, n, bot){
-    const c = freeSlot(); if(c<0) return;
+    let c = freeSlot();
+    if(c<0 && !bot){ const i = s.p.map(p=>p.b).lastIndexOf(1); if(i>=0){ s.p.splice(i,1); c = freeSlot(); } }
+    if(c<0) return;
     const [x,y] = spawn(c);
-    s.p.push({id, n, c, x, y, d: x<W/2?'r':'l', b: bot?1:0});
+    s.p.push({id, n, c, x, y, d: x<W/2?'r':'l', b: bot?1:0, sg:0});
     if(s.ph==='play') paint(x,y,String(c));
   }
   function start(){
-    s.ph='play'; s.t=LEN; s.g='.'.repeat(W*H); s.st=null; starT=3;
+    s.ph='pre'; s.t=3; s.g='.'.repeat(W*H); s.st=null; s.fx=[]; starT=3;
     s.p = s.p.filter(p=>!p.gone);
-    s.p.forEach(p=>{ const [x,y]=spawn(p.c); p.x=x; p.y=y; p.d=x<W/2?'r':'l'; paint(x,y,String(p.c)); });
+    s.p.forEach(p=>{ const [x,y]=spawn(p.c); p.x=x; p.y=y; p.d=x<W/2?'r':'l'; p.sg=0; paint(x,y,String(p.c)); });
   }
   function counts(){ const n=[0,0,0,0,0,0]; for(const ch of s.g) if(ch!=='.') n[+ch]++; return n; }
   function botDir(p){
@@ -232,14 +282,14 @@ function PaintSim(){
     const pool = good.length?good:opts; return pool[rnd(pool.length)];
   }
   return {
-    W, H, kind:'paint', max:6,
+    W, H, LEN, kind:'paint', max:6,
     state: () => s,
     load(st){ if(st && st.g && st.g.length===W*H && Array.isArray(st.p)) s = JSON.parse(JSON.stringify(st)); },
     counts,
     cmd(c){
-      if(s.ph==='play') return;
+      if(s.ph==='play'||s.ph==='pre') return;
       if(c==='start' && s.p.length) start();
-      if(c==='bot') add('bot'+Date.now()+rnd(99), ['Zip','Bloop','Nova','Rex','Pixel','Mochi'][rnd(6)]+' bot', true);
+      if(c==='bot') add('bot'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), ['Zip','Bloop','Nova','Rex','Pixel','Mochi'][rnd(6)]+' bot', true);
       if(c==='unbot'){ const i = s.p.map(p=>p.b).lastIndexOf(1); if(i>=0) s.p.splice(i,1); }
     },
     step(dt, humans){
@@ -247,7 +297,9 @@ function PaintSim(){
       for(const p of s.p) if(!p.b){ if(!ids.has(p.id)) p.gone=1; else delete p.gone; }
       if(s.ph!=='play') s.p = s.p.filter(p=>!p.gone);
       for(const h of humans){ const p = s.p.find(p=>p.id===h.id); if(p){ p.n=h.nick; p.nd = h.in && D[h.in.d] ? h.in.d : null; } else add(h.id, h.nick, false); }
-      if(s.ph==='play'){
+      s.fx = (s.fx||[]).filter(f=>(f[3]=Math.round((f[3]-dt)*100)/100)>0);
+      if(s.ph==='pre'){ s.t-=dt; if(s.t<=0){ s.ph='play'; s.t=LEN; } }
+      else if(s.ph==='play'){
         s.t = Math.max(0, s.t-dt);
         starT -= dt; if(!s.st && starT<=0) s.st=[1+rnd(W-2),1+rnd(H-2)];
         for(const p of s.p){
@@ -260,7 +312,7 @@ function PaintSim(){
             const [dx,dy] = D[p.d]||[0,0]; const x=p.x+dx,y=p.y+dy;
             if(x>=0&&y>=0&&x<W&&y<H){ p.x=x; p.y=y; }
             paint(p.x,p.y,String(p.c));
-            if(s.st && s.st[0]===p.x && s.st[1]===p.y){ for(let a=-2;a<=2;a++) for(let b=-2;b<=2;b++) paint(p.x+a,p.y+b,String(p.c)); s.st=null; starT=4+Math.random()*3; }
+            if(s.st && s.st[0]===p.x && s.st[1]===p.y){ for(let a=-2;a<=2;a++) for(let b=-2;b<=2;b++) paint(p.x+a,p.y+b,String(p.c)); s.st=null; starT=4+Math.random()*3; p.sg=(p.sg||0)+1; s.fxn=(s.fxn||0)+1; s.fx.push([p.x,p.y,['Dhamaka!','Zabardast!','Kamaal!','Superhit!','Wah wah!'][rnd(5)],1.2]); if(s.fx.length>4) s.fx.shift(); }
           }
         }
         if(s.t<=0){ const n=counts(); let w=-1,best=-1; s.p.forEach(p=>{ if(n[p.c]>best){best=n[p.c];w=p.c;} }); s.ph='end'; s.win=w; s.t=6; }
@@ -301,11 +353,32 @@ function drawPaint(cv, s, sim, smooth, dt, me){
       ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ex,ey,T*.11,0,7); ctx.fill();
       ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(ex+dx*T*.04,ey+dy*T*.04,T*.05,0,7); ctx.fill();
     }
-    ctx.font = `700 ${Math.max(11,T*.42)}px Rubik,sans-serif`; ctx.textAlign='center';
+    ctx.font = `700 ${Math.max(11,T*.42)}px Poppins,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
     const ty = m.y<1.2 ? py+T*1.45 : py-T*.18;
     ctx.fillStyle = 'rgba(0,0,0,.6)'; const tw = ctx.measureText(p.n).width+8; ctx.fillRect(px+T/2-tw/2, ty-T*.42, tw, T*.52);
     ctx.fillStyle = '#fff'; ctx.fillText(p.n, px+T/2, ty);
   }
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const f of (s.fx||[])){
+    const a = Math.max(0, Math.min(1, f[3]/1.2)), rise = (1.2-f[3])*1.6;
+    ctx.globalAlpha = a; ctx.font = `${T*1.1}px "Yatra One",serif`;
+    ctx.fillStyle='#000'; ctx.fillText(f[2], (f[0]+.5)*T+3, (f[1]-.6-rise)*T+3);
+    ctx.fillStyle='#ff2e88'; ctx.fillText(f[2], (f[0]+.5)*T+1.5, (f[1]-.6-rise)*T+1.5);
+    ctx.fillStyle='#ffd34d'; ctx.fillText(f[2], (f[0]+.5)*T, (f[1]-.6-rise)*T);
+    ctx.globalAlpha = 1;
+  }
+  bigText(ctx, cv, s.ph==='pre' ? String(Math.max(1,Math.ceil(s.t))) : (s.ph==='play' && s.t > sim.LEN-.8 ? 'Action!' : ''));
+}
+function bigText(ctx, cv, txt){
+  if(!txt) return;
+  ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle';
+  const size = cv.width*(txt.length>2?.14:.22);
+  ctx.font = `${size}px "Yatra One",serif`;
+  ctx.fillStyle='rgba(18,3,16,.45)'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#000'; ctx.fillText(txt, cv.width/2+10, cv.height/2+10);
+  ctx.fillStyle='#ff2e88'; ctx.fillText(txt, cv.width/2+5, cv.height/2+5);
+  ctx.fillStyle='#ffd34d'; ctx.fillText(txt, cv.width/2, cv.height/2);
+  ctx.restore();
 }
 
 /* ---------- Box Claim ---------- */
@@ -320,7 +393,8 @@ function BoxSim(){
   function apply(e){
     const cur = s.p[s.turn]; if(!cur || s.e[e]!=='.') return;
     s.e = set(s.e, e, String(cur.c)); let got = 0;
-    for(const [r,c] of boxesOf(e)) if(sides(r,c)===4){ s.b = set(s.b, r*N+c, String(cur.c)); got++; }
+    for(const [r,c] of boxesOf(e)) if(sides(r,c)===4){ s.b = set(s.b, r*N+c, String(cur.c)); got++; s.fx=(s.fx||[]).concat([[r,c,['Shabaash!','Kya baat!','Zabardast!'][rnd(3)],1]]).slice(-3); }
+    s.ln = e; s.lc = (s.lc||0)+1; if(got) s.fxn = (s.fxn||0)+1;
     if(!got) nextTurn();
     if(!s.b.includes('.')){
       const n = s.p.map(p=>[...s.b].filter(x=>x===String(p.c)).length); const best=Math.max(...n);
@@ -343,8 +417,8 @@ function BoxSim(){
     counts(){ const n=[0,0,0,0,0,0]; for(const ch of s.b) if(ch!=='.') n[+ch]++; return n; },
     cmd(c){
       if(s.ph==='play') return;
-      if(c==='start' && s.p.length>=2){ s.p=s.p.filter(p=>!p.gone); s.ph='play'; s.e='.'.repeat(E); s.b='.'.repeat(N*N); s.turn=rnd(s.p.length); botT=.9; }
-      if(c==='bot' && s.p.length<4){ const used=s.p.map(p=>p.c); const c2=[0,1,2,3].find(i=>!used.includes(i)); s.p.push({id:'bot'+Date.now(), n:['Dot','Grid','Box','Edge'][c2]+' bot', c:c2, b:1}); }
+      if(c==='start' && s.p.length>=2){ s.p=s.p.filter(p=>!p.gone); s.ph='play'; s.e='.'.repeat(E); s.b='.'.repeat(N*N); s.turn=rnd(s.p.length); s.fx=[]; s.ln=-1; botT=.9; }
+      if(c==='bot' && s.p.length<4){ const used=s.p.map(p=>p.c); const c2=[0,1,2,3].find(i=>!used.includes(i)); s.p.push({id:'bot'+c2+'-'+Date.now().toString(36), n:['Dot','Grid','Box','Edge'][c2]+' bot', c:c2, b:1}); }
       if(c==='unbot'){ const i = s.p.map(p=>p.b).lastIndexOf(1); if(i>=0) s.p.splice(i,1); }
     },
     step(dt, humans){
@@ -354,11 +428,13 @@ function BoxSim(){
       for(const h of humans){
         let p = s.p.find(p=>p.id===h.id);
         const k = h.in && Number.isInteger(h.in.k) ? h.in.k : 0;
+        if(!p && s.ph!=='play' && s.p.length>=4){ const i = s.p.map(p=>p.b).lastIndexOf(1); if(i>=0) s.p.splice(i,1); }
         if(!p && s.ph!=='play' && s.p.length<4){ const used=s.p.map(p=>p.c); const c=[0,1,2,3].find(i=>!used.includes(i)); p={id:h.id,n:h.nick,c,b:0}; s.p.push(p); seqs[h.id]=k; }
         if(!(h.id in seqs)) seqs[h.id]=k;
         if(p) p.n = h.nick;
         if(k>seqs[h.id]){ seqs[h.id]=k; const e=h.in.m; if(s.ph==='play' && p && s.p[s.turn]===p && Number.isInteger(e) && e>=0 && e<E) apply(e); }
       }
+      s.fx = (s.fx||[]).filter(f=>(f[3]=Math.round((f[3]-dt)*100)/100)>0);
       if(s.ph==='play'){
         const cur = s.p[s.turn];
         if(cur && cur.gone) nextTurn();
@@ -396,9 +472,16 @@ function drawBoxes(cv, s, sim, hover, myTurnColor){
     ctx.stroke();
   };
   for(let e=0;e<sim.E;e++){ if(s.e[e]!=='.') line(e, COLORS[+s.e[e]], sp*.09); else line(e, '#4a1340', sp*.05); }
+  if(s.ln>=0 && s.e[s.ln]!=='.'){ ctx.globalAlpha=.35+.25*Math.sin(performance.now()/120); line(s.ln, '#fff1d6', sp*.15); ctx.globalAlpha=1; line(s.ln, COLORS[+s.e[s.ln]], sp*.09); }
   if(hover>=0 && s.e[hover]==='.' && myTurnColor>=0){ ctx.globalAlpha=.6; line(hover, COLORS[myTurnColor], sp*.09); ctx.globalAlpha=1; }
-  ctx.fillStyle='#fff8ee';
+  ctx.fillStyle='#fff1d6';
   for(let r=0;r<=N;r++) for(let c=0;c<=N;c++){ ctx.beginPath(); ctx.arc(m+c*sp, oy+r*sp, sp*.07, 0, 7); ctx.fill(); }
+  for(const f of (s.fx||[])){
+    const a=Math.max(0,Math.min(1,f[3])), rise=(1-f[3])*sp*.6, x=m+(f[1]+.5)*sp, y=oy+(f[0]+.5)*sp-rise;
+    ctx.globalAlpha=a; ctx.font=`${sp*.34}px "Yatra One",serif`;
+    ctx.fillStyle='#000'; ctx.fillText(f[2],x+3,y+3); ctx.fillStyle='#ff2e88'; ctx.fillText(f[2],x+1.5,y+1.5); ctx.fillStyle='#ffd34d'; ctx.fillText(f[2],x,y);
+    ctx.globalAlpha=1;
+  }
 }
 
 /* ---------- catalogue ---------- */
@@ -409,12 +492,13 @@ const GAMES = {
     how:'On your turn, tap a gap between two dots to draw a line. Close the fourth side of a box to claim it and take another turn. Avoid drawing the third side of a box.'}
 };
 const EXTRA = [
-  {title:'Breach Line', tag:'1v1 to 3v3', desc:'Tactical team shooter. Attackers plant the charge on Set A or Set B, defenders hold the line and defuse. Pick a role, fill the gaps with bots, first to 4 rounds.', tags:['Live','2 to 6 players','Team shooter'], href:'/breach', c1:'#7a0f4a', c2:'#4a0830', play:'Open a room'},
+  {key:'breach', title:'Breach Line', tag:'1v1 to 3v3', desc:'Tactical team shooter. Attackers plant the charge on Set A or Set B, defenders hold the line and defuse. Pick a role, fill the gaps with bots, first to 4 rounds.', tags:['Live','2 to 6 players','Team shooter'], href:'/breach', c1:'#7a0f4a', c2:'#4a0830', play:'Open a room'},
   {title:'Shiftlink', tag:'City of Forms', desc:'Transform into three alien forms and save the city of Bayhaven from the Overseer. Solo for now, multiplayer is on the way.', tags:['Solo','Action adventure'], href:'/shiftlink', c1:'#0f5a52', c2:'#083a35', play:'Play'},
   {title:'Office Run', tag:'Survive the workday', desc:'Retro runner. Dodge meetings, bugs and the manager to survive the workday. Coming to the site soon.', tags:['Solo','Coming soon'], c1:'#7a3a0f', c2:'#4a2208'}
 ];
-const poster = g => `<article class="card"><a class="art poster" style="--c1:${g.c1};--c2:${g.c2};text-decoration:none" ${g.href?`href="${g.href}"`:''} aria-label="${g.title}"><div><span>${g.tag}</span><b>${g.title}</b></div></a><div class="body"><div class="tags">${g.tags.map((t,i)=>`<span class="tag${t==='Live'?' live':''}">${t}</span>`).join('')}</div><h3>${g.title}</h3><p>${g.desc}</p>${g.href?`<a class="play" href="${g.href}">${g.play}</a>`:''}</div></article>`;
-$('cards').innerHTML = poster(EXTRA[0]) + Object.entries(GAMES).map(([k,g])=>`<article class="card"><div class="art"><canvas data-mini="${k}" width="400" height="250"></canvas></div><div class="body"><div class="tags">${g.tags.map((t,i)=>`<span class="tag${i?'':' live'}">${t}</span>`).join('')}</div><h3>${g.title}</h3><p>${g.desc}</p><button data-go="${k}">Open a room</button></div></article>`).join('') + EXTRA.slice(1).map(poster).join('');
+const countTag = k => k ? `<span class="tag count" data-count="${k}" hidden></span>` : '';
+const poster = g => `<article class="card"><a class="art poster" style="--c1:${g.c1};--c2:${g.c2};text-decoration:none" ${g.href?`href="${g.href}"`:''} aria-label="${g.title}"><div><span>${g.tag}</span><b>${g.title}</b></div></a><div class="body"><div class="tags">${countTag(g.key)}${g.tags.map((t,i)=>`<span class="tag${t==='Live'?' live':''}">${t}</span>`).join('')}</div><h3>${g.title}</h3><p>${g.desc}</p>${g.key?`<div class="cta"><button data-quick="${g.key}">Quick play</button><a class="play alt" href="${g.href}" style="background:var(--panel);color:var(--ink);box-shadow:0 4px 0 #1a0414;border:2px solid var(--line)">Private room</a></div>`:g.href?`<a class="play" href="${g.href}">${g.play}</a>`:''}</div></article>`;
+$('cards').innerHTML = poster(EXTRA[0]) + Object.entries(GAMES).map(([k,g])=>`<article class="card"><div class="art"><canvas data-mini="${k}" width="400" height="250"></canvas></div><div class="body"><div class="tags">${countTag(k)}${g.tags.map((t,i)=>`<span class="tag${i?'':' live'}">${t}</span>`).join('')}</div><h3>${g.title}</h3><p>${g.desc}</p><div class="cta"><button data-quick="${k}">Quick play</button><button class="alt" data-go="${k}">Private room</button></div></div></article>`).join('') + EXTRA.slice(1).map(poster).join('');
 
 /* ---------- demo + mini previews (bots only) ---------- */
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -452,6 +536,7 @@ function wsRoomNS(){
 }
 const roomP = (IN_CLAUDE ? window.claude.use('room') : Promise.resolve(wsRoomNS())).then(r=>(roomNS=r)).catch(()=>null);
 let NICK = (()=>{ try{ return localStorage.getItem('arcade.nick'); }catch(e){ return null; } })() || ('Player'+(10+rnd(90)));
+try{ localStorage.setItem('arcade.nick', NICK); }catch(e){}
 $('nick').value = NICK;
 let G = null;
 
@@ -460,7 +545,9 @@ function newCode(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let s=''; for(let
 function enter(kind, code){
   leave();
   const def = GAMES[kind];
-  G = {kind, def, code, sim:def.sim(), r:null, peers:[], myId:'me', myIn:{}, seq:0, lastPub:0, wasHost:true, lastSeen:null, smooth:{}, hover:-1, offline:false, since:Date.now()};
+  G = {kind, def, code, sim:def.sim(), r:null, peers:[], myId:'me', myIn:{}, seq:0, lastPub:0, wasHost:true, lastSeen:null, smooth:{}, hover:-1, offline:false, since:Date.now(), pub:/^pub/.test(code), result:null};
+  $('waInvite').href = 'https://wa.me/?text='+encodeURIComponent((G.pub ? 'Jump into this public room' : 'Join my room')+' on Party Pixels, '+def.title+': '+BASE+'#'+kind+'-'+code);
+  $('shareRes').hidden = true;
   document.body.classList.add('ingame'); document.body.classList.toggle('paint', kind==='paint');
   $('gTitle').textContent = def.title; $('code').textContent = code.toUpperCase(); $('howto').textContent = def.how;
   $('link').textContent = BASE + '#' + kind + '-' + code;
@@ -526,8 +613,10 @@ function renderSide(){
 
 function updateOverlay(s){
   const host = amHost(), over = $('over');
-  if(s.ph==='play'){ over.hidden = true; return; }
+  if(s.ph==='play'||s.ph==='pre'){ over.hidden = true; return; }
   over.hidden = false;
+  $('shareRes').hidden = !(G.result && (s.ph==='end' || s.ph==='lobby'));
+  $('shareRes').textContent = s.ph==='end' ? 'Share my result poster' : 'Share my last result';
   const names = c => { const p = s.p.find(p=>p.c===c); return p ? p.n : 'Someone'; };
   if(s.ph!=='end') G.cheered=false;
   if(s.ph==='end' && !G.cheered){ G.cheered=true; window.Disco && Disco.sfx('win'); }
@@ -539,7 +628,10 @@ function updateOverlay(s){
   $('oBtns').hidden = !host;
   $('oTitle').textContent = 'Lobby';
   const need = G.kind==='boxes' && s.p.length<2;
-  $('oText').textContent = host
+  $('oTitle').textContent = G.pub ? 'Public room' : 'Lobby';
+  $('oText').textContent = G.pub
+    ? (typeof s.auto==='number' ? 'Next round starts in '+s.auto+'… Bots fill any empty spots.' : 'Next round starts soon. Bots fill any empty spots.')
+    : host
     ? (need ? 'Box Claim needs 2 players. Invite a friend or add a bot.' : 'Copy the invite for friends, add bots if you like, then start.')
     : 'Waiting for the host to start the round.';
   $('start').disabled = !s.p.length || need;
@@ -549,7 +641,7 @@ function updateOverlay(s){
 
 function updateHud(s){
   if(G.kind==='paint'){
-    $('hudL').textContent = s.ph==='play' ? 'Time '+Math.ceil(s.t) : 'Paint Rush';
+    $('hudL').textContent = s.ph==='play' ? 'Time '+Math.ceil(s.t) : s.ph==='pre' ? 'Get ready…' : 'Paint Rush';
     $('hudR').textContent = s.ph==='play' ? 'Stars splash 5×5' : '';
   } else {
     const cur = s.p[s.turn];
@@ -575,17 +667,55 @@ function frame(now){
     if(host){
       if(!G.wasHost && G.lastSeen) G.sim.load(G.lastSeen);
       G.sim.step(dt, humans());
+      const s0 = G.sim.state();
+      if(G.pub && s0.ph==='lobby'){
+        G.autoT = G.autoT==null ? 8 : G.autoT-dt; s0.auto = Math.max(0, Math.ceil(G.autoT));
+        if(G.autoT<=0){ autoFill(); G.sim.cmd('start'); G.autoT=null; G.sim.state().auto=null; }
+      } else { G.autoT=null; if(s0.auto!=null) s0.auto=null; }
       if(G.r && now-G.lastPub > 80){ G.lastPub = now; G.r.presence({st:G.sim.state()}).catch(()=>{}); }
     } else if(G.wasHost && G.r && G.myId){ G.r.presence({st:null}).catch(()=>{}); }
     G.wasHost = host;
     const s = curState();
     const me = G.r ? G.myId : 'me';
+    effects(s, me);
     if(G.kind==='paint') drawPaint($('gc'), s, G.sim, G.smooth, dt, me);
     else { const cur = s.p[s.turn]; drawBoxes($('gc'), s, G.sim, G.hover, s.ph==='play' && cur && cur.id===me ? cur.c : -1); }
     updateOverlay(s); updateHud(s);
     sideT -= dt; if(sideT<=0){ sideT=.25; renderSide(); setStatus(); }
   }
   requestAnimationFrame(frame);
+}
+function autoFill(){
+  const st = G.sim.state(), hum = st.p.filter(p=>!p.b).length;
+  const target = Math.min(G.sim.max, G.kind==='paint' ? Math.max(4,hum) : Math.max(2,hum));
+  let guard = 12; while(G.sim.state().p.length>target && G.sim.state().p.some(p=>p.b) && guard--) G.sim.cmd('unbot');
+  guard = 12; while(G.sim.state().p.length<target && guard--) G.sim.cmd('bot');
+}
+function effects(s, me){
+  if(s.ph==='play') G.sawPlay = true;
+  if(window.Disco){
+    if(s.ph==='pre'){ const c=Math.ceil(s.t); if(c!==G.lastCount){ G.lastCount=c; Disco.sfx('count'); } } else G.lastCount=null;
+    if(G.prevPh==='pre' && s.ph==='play') Disco.sfx('action');
+    if((s.fxn||0)!==(G.lastFxn==null ? (s.fxn||0) : G.lastFxn)) Disco.sfx(G.kind==='paint' ? 'star' : 'claim');
+    else if(G.kind==='boxes' && (s.lc||0)!==(G.lastLc==null ? (s.lc||0) : G.lastLc)) Disco.sfx('pop');
+  }
+  G.lastFxn = s.fxn||0; G.lastLc = s.lc||0; G.prevPh = s.ph;
+  if(s.ph==='end' && !G.reported && G.sawPlay){
+    G.reported = true; G.sawPlay = false;
+    const p = s.p.find(p=>p.id===me);
+    if(p && window.PP){
+      const n = G.sim.counts(), mine = n[p.c];
+      if(G.kind==='paint'){
+        const rank = 1 + s.p.filter(o=>!o.gone && n[o.c]>mine).length, won = s.win===p.c;
+        const r = PP.report('paint', won, {tiles:mine, stars:p.sg||0});
+        G.result = {game:'Paint Rush', headline: won ? 'Winner!' : 'Rank #'+rank, sub: mine+' tiles painted', title: 'Level '+r.level+' · '+r.title};
+      } else {
+        const won = s.win===p.c, tie = s.win===-1;
+        const r = PP.report('boxes', won, {boxes:mine});
+        G.result = {game:'Box Claim', headline: won ? 'Winner!' : tie ? 'Tie game!' : 'So close!', sub: mine+' boxes claimed', title: 'Level '+r.level+' · '+r.title};
+      }
+    }
+  } else if(s.ph!=='end') G.reported = false;
 }
 const miniBig = document.createElement('canvas'); miniBig.width = 500; miniBig.height = 500;
 function drawBoxesMini(cv){
@@ -597,6 +727,8 @@ function drawBoxesMini(cv){
 
 /* ---------- routing ---------- */
 function route(){
+  const pm = location.pathname.match(/^\/(paint|boxes)\/?$/);
+  if(pm){ history.replaceState(null, '', '/' + (location.hash || '#'+pm[1])); }
   const h = location.hash.slice(1);
   const m = h.match(/^(paint|boxes)(?:-([a-z0-9]{4,8}))?$/);
   if(m){
@@ -611,9 +743,27 @@ addEventListener('hashchange', route);
 
 /* ---------- input ---------- */
 document.addEventListener('click', e=>{ const b = e.target.closest('[data-go]'); if(b) location.hash = b.dataset.go; });
-$('heroPaint').onclick = ()=>{ location.hash='paint'; };
-$('heroBox').onclick = ()=>{ location.hash='boxes'; };
-$('heroBreach').onclick = ()=>{ location.href='/breach'; };
+document.addEventListener('click', async e=>{
+  const q = e.target.closest('[data-quick]'); if(!q) return;
+  const game = q.dataset.quick; q.disabled = true;
+  const room = window.PP ? await PP.quick(game) : 'pub1';
+  q.disabled = false;
+  if(game==='breach') location.href = '/breach#breach-'+room; else location.hash = game+'-'+room;
+});
+$('shareRes').onclick = ()=>{ if(G && G.result && window.PP) PP.sharePoster({name:NICK, ...G.result, url:location.origin+'/'}); };
+{
+  const siteUrl = location.origin + '/', text = 'Full masala multiplayer games, free in the browser. Come play with me on Party Pixels!';
+  $('shareWa').href = 'https://wa.me/?text='+encodeURIComponent(text+' '+siteUrl);
+  $('shareX').href = 'https://twitter.com/intent/tweet?text='+encodeURIComponent(text)+'&url='+encodeURIComponent(siteUrl);
+  $('shareCopy').onclick = async ()=>{ try{ await navigator.clipboard.writeText(siteUrl); $('shareCopy').textContent='Copied!'; }catch(e){ $('shareCopy').textContent=siteUrl; } setTimeout(()=>{ $('shareCopy').textContent='Copy link'; }, 2000); };
+}
+async function pollStats(){
+  if(G || !window.PP) return;
+  const st = await PP.stats(); if(!st || !st.games) return;
+  for(const k of ['paint','boxes','breach']){ const el = document.querySelector('[data-count="'+k+'"]'); if(!el) continue; const n = +st.games[k]||0; el.hidden = !n; el.textContent = n+' playing now'; }
+  const t = +st.total||0; $('liveNow').hidden = !t; $('liveNow').textContent = t===1 ? '1 player online right now' : t+' players online right now';
+}
+setTimeout(pollStats, 900); setInterval(pollStats, 15000);
 $('back').onclick = ()=>{ location.hash='home'; };
 $('start').onclick = ()=>{ if(G && amHost()) G.sim.cmd('start'); };
 $('addBot').onclick = ()=>{ if(G && amHost()) G.sim.cmd('bot'); };

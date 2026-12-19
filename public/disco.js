@@ -56,14 +56,22 @@
   }
   function stop() { clearInterval(timer); timer = null; on = false; if (ctx) ctx.suspend(); }
   function sync() {
-    document.querySelectorAll('[data-disco]').forEach(b => { b.setAttribute('aria-pressed', on); b.textContent = on ? '♫ Music on' : '♪ Music off'; });
+    document.querySelectorAll('[data-disco]').forEach(b => { b.setAttribute('aria-pressed', on); b.textContent = on ? '♫ Sound on' : '♪ Sound off'; });
   }
   window.Disco = {
     toggle() { if (on) stop(); else start(); try { localStorage.setItem('arcade.music', on ? '1' : '0'); } catch (e) {} sync(); },
     sfx(kind) {
       if (!ctx || !on) return; const t = ctx.currentTime;
       if (kind === 'win') [0, 4, 7, 12].forEach((s, i) => voice('square', hz(s + 24), t + i * 0.09, 0.25, 0.12));
+      if (kind === 'level') [0, 7, 12, 16, 19, 24].forEach((s, i) => voice('square', hz(s + 24), t + i * 0.07, 0.3, 0.1));
       if (kind === 'shot') noise(t, 0.05, 0.12, 2500);
+      if (kind === 'pop') voice('triangle', hz(31), t, 0.08, 0.15, null, 1.4);
+      if (kind === 'claim') { voice('square', hz(28), t, 0.12, 0.12); voice('square', hz(35), t + 0.08, 0.2, 0.12); }
+      if (kind === 'star') [0, 5, 9, 12].forEach((s, i) => voice('triangle', hz(s + 31), t + i * 0.05, 0.18, 0.16));
+      if (kind === 'hit') { noise(t, 0.12, 0.3, 300); voice('sawtooth', 110, t, 0.15, 0.2, null, 0.5); }
+      if (kind === 'kill') { voice('square', hz(24), t, 0.1, 0.14); voice('square', hz(31), t + 0.1, 0.25, 0.14); }
+      if (kind === 'count') voice('sine', 660, t, 0.12, 0.25);
+      if (kind === 'action') { voice('sine', 990, t, 0.3, 0.3); noise(t, 0.2, 0.2, 4000); }
     }
   };
   document.addEventListener('click', e => { const b = e.target.closest('[data-disco]'); if (b) window.Disco.toggle(); });

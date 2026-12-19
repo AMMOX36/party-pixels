@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Breach Line · Party Pixels</title>
 <meta name="claude:search" content="Breach Line is an original top-down tactical team shooter for 1v1 up to 3v3. Attackers try to plant a charge on site A or B while defenders hold and defuse. Each player picks a role with one ability, and empty slots fill with bots. Rooms are shared by invite link.">
+<meta name="description" content="Breach Line: a free 80s-filmi tactical team shooter in your browser. 1v1 to 3v3, plant or defuse the charge, play with friends by link or jump into a public room.">
+<meta name="theme-color" content="#22081c">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Breach Line · Party Pixels">
+<meta property="og:description" content="Free 3v3 tactical team shooter in the browser. Send a link, your friends join, bots fill the gaps.">
+<meta property="og:image" content="/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<!--ADS-->
 <link href="https://fonts.googleapis.com/css2?family=Yatra+One&family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#22081c;--bg2:#350d2b;--panel:#4a1340;--line:#7a2566;--ink:#fff1d6;--dim:#f0c9b4;--att:#ff2e88;--def:#19c3b0;--sun:#ffd34d;--pink:#ff2e88}
@@ -30,7 +41,10 @@ header .sp{flex:1}
 .hud .r{text-align:right}
 .att{color:var(--att)}.def{color:var(--def)}
 .stage{position:relative;border-radius:16px;box-shadow:0 0 0 5px var(--sun),0 0 0 9px var(--pink)}
-canvas{display:block;width:100%;background:#120310;border-radius:14px;cursor:crosshair}
+canvas{display:block;width:100%;background:#120310;border-radius:14px;cursor:crosshair;touch-action:none;user-select:none;-webkit-user-select:none}
+.tbtns{display:none;position:absolute;right:12px;bottom:12px;gap:10px;align-items:flex-end}
+.tbtns button{min-height:62px;min-width:62px;border-radius:50%;font-size:13px;padding:0 8px;touch-action:none}
+@media(hover:none){.tbtns{display:flex}}
 .over{position:absolute;inset:0;background:rgba(26,4,20,.9);border-radius:14px;display:grid;place-items:center;padding:16px;overflow:auto}
 .over[hidden]{display:none}
 .lob{width:min(860px,100%);display:grid;gap:14px}
@@ -61,16 +75,23 @@ kbd{background:#000;border-radius:6px;padding:1px 7px;color:var(--ink);font-fami
 .prog i{display:block;height:8px;background:var(--sun);border-radius:4px;margin-top:6px}
 .status{font-size:14px;color:var(--dim)}
 .link{font-size:13px;color:var(--dim);overflow-wrap:anywhere}
+.flash{position:absolute;inset:0;border-radius:14px;pointer-events:none;box-shadow:inset 0 0 90px 30px rgba(255,30,60,.0);transition:box-shadow .25s}
+.flash.on{box-shadow:inset 0 0 90px 30px rgba(255,30,60,.55);transition:none}
+#endBits[hidden],#lobbyBits[hidden]{display:none}
+header .wrap{row-gap:8px;padding-top:6px;padding-bottom:6px}
 @media(max-width:700px){.teams,.roles{grid-template-columns:1fr}}
 </style>
 <script src="/disco.js" defer></script>
+<script src="/pp.js" defer></script>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="/"><i></i>Party Pixels</a>
   <h1>Breach Line</h1>
   <span class="sp"></span>
-  <button class="alt" data-disco aria-pressed="false">♪ Music off</button>
+  <button class="alt" data-disco aria-pressed="false">♪ Sound off</button>
+  <button data-pp-chip>Lvl 1 · Junior Artiste</button>
+  <a class="pp-btn" id="waInvite" target="_blank" rel="noopener">WhatsApp invite</a>
   <button class="alt" id="copy">Copy invite</button>
 </div></header>
 <main class="wrap">
@@ -81,11 +102,14 @@ kbd{background:#000;border-radius:6px;padding:1px 7px;color:var(--ink);font-fami
   </div>
   <div class="stage">
     <canvas id="cv" width="1200" height="780"></canvas>
+    <div class="flash" id="flash"></div>
+    <div class="tbtns" aria-label="Touch controls"><button class="alt" id="tR">Reload</button><button class="alt" id="tE">Plant / Defuse</button><button id="tAb">Ability</button></div>
     <div class="feed" id="feed"></div>
     <div class="prog" id="prog" hidden><span id="progT"></span><i id="progB"></i></div>
     <div class="over" id="over"><div class="lob" id="lob">
       <h2 id="oTitle">Breach Line</h2>
       <p class="msg" id="oMsg">Attackers plant the charge on site A or B. Defenders stop them or defuse it. First to 4 rounds wins.</p>
+      <div class="row" id="endBits" hidden><button id="shareRes">Share my result poster</button></div>
       <div id="lobbyBits">
         <div class="teams">
           <div class="team"><h3 class="att">Attackers</h3><ul id="tA"></ul><button class="alt" id="joinA">Join attackers</button></div>
@@ -107,9 +131,10 @@ kbd{background:#000;border-radius:6px;padding:1px 7px;color:var(--ink);font-fami
     <div class="box"><h4>Ammo</h4><div class="stat" id="ammo">20 / 20</div></div>
     <div class="box"><h4>Ability <span id="abName"></span></h4><div class="stat" id="ab">Ready</div></div>
     <div class="box"><h4>Your name</h4><input id="nick" maxlength="14" autocomplete="off" aria-label="Your name"></div>
-    <div class="box"><h4>Controls</h4><div class="keys"><kbd>WASD</kbd> move · mouse aim · <kbd>click</kbd> shoot · <kbd>R</kbd> reload · <kbd>Q</kbd> ability · hold <kbd>E</kbd> to plant or defuse. Best with keyboard and mouse.</div></div>
+    <div class="box"><h4>Controls</h4><div class="keys"><kbd>WASD</kbd> move · mouse aim · <kbd>click</kbd> shoot · <kbd>R</kbd> reload · <kbd>Q</kbd> ability · hold <kbd>E</kbd> to plant or defuse. On a phone: left thumb moves, right thumb aims and shoots, buttons for the rest.</div></div>
     <div class="box"><h4>Room <span id="code"></span></h4><div class="status" id="status">Connecting…</div><div class="link" id="link"></div></div>
   </div>
+  <div class="adslot" data-ad style="margin-bottom:30px"></div>
 </main>
 <script>
 {
@@ -281,7 +306,7 @@ function Sim(){
       }
       const b = s.b;
       if(act){ if(!s.act || s.act.id!==act.id || s.act.k!==act.k) s.act={...act, pr:0}; s.act.pr += dt;
-        if(s.act.k==='plant' && s.act.pr>=3){ b.st='p'; b.t=40; b.site=inSite(b.x,b.y); s.act=null; s.t=Math.max(s.t,0); }
+        if(s.act.k==='plant' && s.act.pr>=3){ const pl=s.p.find(q=>q.id===s.act.id); if(pl) pl.pl=(pl.pl||0)+1; b.st='p'; b.t=40; b.site=inSite(b.x,b.y); s.act=null; s.t=Math.max(s.t,0); }
         else if(s.act && s.act.k==='defuse' && s.act.pr>=7){ b.st='x'; s.act=null; endRound(1,'Charge defused'); return; }
       } else s.act=null;
       if(b && b.st==='p'){ b.t-=dt; if(b.t<=0){ b.st='boom'; endRound(0,'Charge detonated'); return; } }
@@ -324,8 +349,10 @@ if(!code){ const a='abcdefghjkmnpqrstuvwxyz23456789'; code=''; for(let i=0;i<5;i
 const BASE = location.origin + location.pathname;
 $('code').textContent = code.toUpperCase(); $('link').textContent = BASE+'#breach-'+code;
 let NICK = (()=>{ try{ return localStorage.getItem('arcade.nick'); }catch(e){ return null; } })() || ('Player'+(10+rnd(90)));
+try{ localStorage.setItem('arcade.nick', NICK); }catch(e){}
 $('nick').value = NICK;
-const G = {sim:Sim(), r:null, peers:[], myId:'me', since:Date.now(), offline:false, wasHost:true, lastSeen:null, lastPub:0, lastPos:0,
+$('waInvite').href = 'https://wa.me/?text='+encodeURIComponent((/^pub/.test(code)?'Jump into this public Breach Line room':'Join my Breach Line squad')+' on Party Pixels: '+BASE+'#breach-'+code);
+const G = {pub:/^pub/.test(code), result:null, sim:Sim(), r:null, peers:[], myId:'me', since:Date.now(), offline:false, wasHost:true, lastSeen:null, lastPub:0, lastPos:0,
   myIn:{tm:0, ro:0, pos:null, f:0, e:0, ab:0, rl:0}, me:{x:2.5,y:12.5,a:0}, myRs:-1, keys:{}, mouse:[0,0], smooth:{}};
 try{ const r = JSON.parse(localStorage.getItem('breach.pref')||'{}'); if(r.ro>=0&&r.ro<3) G.myIn.ro=r.ro; }catch(e){}
 
@@ -372,13 +399,15 @@ function renderOverlay(s){
   if(s.ph==='pre'||s.ph==='live'){ over.hidden=true; return; }
   over.hidden=false;
   const lb = $('lobbyBits');
+  $('endBits').hidden = !(G.result && (s.ph==='end' || s.ph==='lobby'));
+  $('shareRes').textContent = s.ph==='end' ? 'Share my result poster' : 'Share my last result';
   if(s.ph==='post'||s.ph==='end'){
     lb.hidden=true;
     $('oTitle').innerHTML = `<span class="${s.win?'def':'att'}">${s.ph==='end'?(s.win?'Defenders win the match!':'Attackers win the match!'):(s.win?'Defenders take the round':'Attackers take the round')}</span>`;
     $('oMsg').textContent = (s.why||'') + ' · ' + s.sc[0] + ' to ' + s.sc[1];
     return;
   }
-  lb.hidden=false; $('oTitle').textContent='Breach Line';
+  lb.hidden=false; $('oTitle').textContent = G.pub ? 'Public room' : 'Breach Line';
   $('oMsg').textContent='Attackers plant the charge on site A or B. Defenders stop them or defuse it. First to 4 rounds wins. Empty slots fill with bots.';
   const hs = humans(), host = amHost(), hid = G.r?hostId():'me';
   const li = h => `<li>${esc(h.nick)}${h.id===myId()?'<em>you</em>':''}${h.id===hid?'<em>host</em>':''} <em>${ROLES[Math.max(0,Math.min(2,h.in.ro|0))].n}</em></li>`;
@@ -389,7 +418,7 @@ function renderOverlay(s){
   document.querySelectorAll('[data-ro]').forEach(b=>b.classList.toggle('on', +b.dataset.ro===G.myIn.ro));
   document.querySelectorAll('[data-size]').forEach(b=>b.classList.toggle('on', +b.dataset.size===s.size));
   $('hostRow').hidden = !host;
-  $('waitMsg').textContent = host ? 'You are the host. Pick a team size and start when everyone is in.' : 'Waiting for the host to start the match.';
+  $('waitMsg').textContent = G.pub ? (typeof s.auto==='number' ? 'Public room: the match starts in '+s.auto+'… Pick your team and role now.' : 'Public room: the match starts soon.') : host ? 'You are the host. Pick a team size and start when everyone is in.' : 'Waiting for the host to start the match.';
 }
 
 function setStatus(){
@@ -412,9 +441,24 @@ addEventListener('keydown', e=>{
 });
 addEventListener('keyup', e=>{ const k=e.key.toLowerCase(); G.keys[k]=false; if(k==='e'){ G.myIn.e=0; pushIn(); } });
 addEventListener('blur', ()=>{ G.keys={}; G.myIn.f=0; G.myIn.e=0; pushIn(); });
-cv.addEventListener('pointermove', e=>{ const r=cv.getBoundingClientRect(); G.mouse=[(e.clientX-r.left)/r.width*W, (e.clientY-r.top)/r.height*H]; });
-cv.addEventListener('pointerdown', e=>{ cv.setPointerCapture(e.pointerId); const r=cv.getBoundingClientRect(); G.mouse=[(e.clientX-r.left)/r.width*W, (e.clientY-r.top)/r.height*H]; G.myIn.f=1; pushIn(); });
-cv.addEventListener('pointerup', ()=>{ G.myIn.f=0; pushIn(); });
+const stick = {id:null, ox:0, oy:0};
+const toMap = e => { const r=cv.getBoundingClientRect(), c=G.cam||{x0:0,y0:0,z:1}; return [c.x0 + (e.clientX-r.left)/r.width*W/c.z, c.y0 + (e.clientY-r.top)/r.height*H/c.z]; };
+cv.addEventListener('pointerdown', e=>{
+  e.preventDefault(); cv.setPointerCapture(e.pointerId);
+  const r = cv.getBoundingClientRect();
+  if(e.pointerType==='touch' && (e.clientX-r.left)/r.width < .4 && stick.id===null){ stick.id=e.pointerId; stick.ox=e.clientX; stick.oy=e.clientY; G.touchMove=[0,0]; return; }
+  G.mouse = toMap(e); G.myIn.f=1; G.firePtr=e.pointerId; pushIn();
+});
+cv.addEventListener('pointermove', e=>{
+  if(e.pointerId===stick.id){ const dx=e.clientX-stick.ox, dy=e.clientY-stick.oy, d=Math.hypot(dx,dy); G.touchMove = d>8 ? [dx/Math.max(d,45), dy/Math.max(d,45)] : [0,0]; return; }
+  if(e.pointerType!=='touch' || e.pointerId===G.firePtr) G.mouse = toMap(e);
+});
+const release = e=>{ if(e.pointerId===stick.id){ stick.id=null; G.touchMove=null; return; } if(e.pointerId===G.firePtr || e.pointerType!=='touch'){ G.firePtr=null; G.myIn.f=0; pushIn(); } };
+cv.addEventListener('pointerup', release); cv.addEventListener('pointercancel', release);
+$('tAb').addEventListener('click', ()=>tryAbility());
+$('tR').addEventListener('click', ()=>{ G.myIn.rl++; pushIn(); });
+$('tE').addEventListener('pointerdown', e=>{ e.preventDefault(); $('tE').setPointerCapture(e.pointerId); G.myIn.e=1; pushIn(); });
+for(const ev of ['pointerup','pointercancel']) $('tE').addEventListener(ev, ()=>{ G.myIn.e=0; pushIn(); });
 cv.addEventListener('contextmenu', e=>e.preventDefault());
 let lastMove=[1,0];
 function tryAbility(){
@@ -436,6 +480,13 @@ const fog = document.createElement('canvas'); fog.width=cv.width; fog.height=cv.
 function draw(s, dt){
   const me = s.p.find(p=>p.id===myId());
   const playing = me && (s.ph==='pre'||s.ph==='live');
+  // On small screens the camera zooms in and follows you, so the arena stays readable.
+  const z = cv.clientWidth && cv.clientWidth < 760 ? 2 : 1;
+  const fx = playing && me.al ? G.me.x : W/2, fy = playing && me.al ? G.me.y : H/2;
+  const cx0 = z>1 ? Math.max(0, Math.min(W - W/z, fx - W/(2*z))) : 0, cy0 = z>1 ? Math.max(0, Math.min(H - H/z, fy - H/(2*z))) : 0;
+  G.cam = {x0:cx0, y0:cy0, z};
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#120310'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.setTransform(z,0,0,z,-cx0*T*z,-cy0*T*z);
   ctx.fillStyle='#2a0d22'; ctx.fillRect(0,0,cv.width,cv.height); for(let y=1;y<H-1;y++) for(let x=1;x<W-1;x++) if((x+y)%2){ ctx.fillStyle='#301027'; ctx.fillRect(x*T,y*T,T,T); }
   for(const k in SITES){ const [x,y,w,h]=SITES[k]; ctx.fillStyle='rgba(255,211,77,.12)'; ctx.fillRect(x*T,y*T,w*T,h*T); ctx.strokeStyle='rgba(255,211,77,.6)'; ctx.setLineDash([8,6]); ctx.lineWidth=2; ctx.strokeRect(x*T+2,y*T+2,w*T-4,h*T-4); ctx.setLineDash([]); ctx.fillStyle='rgba(255,211,77,.45)'; ctx.font=`${T*1.3}px "Yatra One",serif`; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText('Set '+k,(x+.4)*T,(y+(k==='A'?.3:h-1.7))*T); }
   for(let y=0;y<H;y++) for(let x=0;x<W;x++) if(grid[y][x]){ ctx.fillStyle='#6b2a4f'; ctx.fillRect(x*T,y*T,T,T); ctx.fillStyle='#9c4a6a'; ctx.fillRect(x*T,y*T,T,T*.22); ctx.fillStyle='#3d1430'; ctx.fillRect(x*T,(y+.85)*T,T,T*.15); }
@@ -463,13 +514,16 @@ function draw(s, dt){
     if(isMe){ ctx.strokeStyle='#fff'; ctx.lineWidth=2; ctx.stroke(); }
     if(b && b.st==='c' && b.by===p.id && (!me || me.tm===0)){ ctx.fillStyle='#ffd23f'; ctx.fillRect((x-.12)*T,(y-.12)*T,.24*T,.24*T); }
     ctx.fillStyle='rgba(0,0,0,.6)'; ctx.fillRect((x-.5)*T,(y-.75)*T,T,4); ctx.fillStyle=p.hp>50?'#5ee38b':p.hp>25?'#ffd23f':'#ff5d73'; ctx.fillRect((x-.5)*T,(y-.75)*T,T*p.hp/100,4);
-    ctx.font='700 12px Rubik,sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText(p.n,x*T,(y-.95)*T);
+    ctx.font='700 12px Poppins,sans-serif'; ctx.textAlign='center'; ctx.fillStyle='#fff'; ctx.fillText(p.n,x*T,(y-.95)*T);
   }
   if(viewer){
     fctx.globalCompositeOperation='source-over'; fctx.clearRect(0,0,fog.width,fog.height); fctx.fillStyle='rgba(14,2,12,.8)'; fctx.fillRect(0,0,fog.width,fog.height);
-    fctx.globalCompositeOperation='destination-out'; fctx.beginPath(); for(const [px,py] of visPoly(viewer.x,viewer.y,s.sm)) fctx.lineTo(px*T,py*T); fctx.fill();
-    ctx.drawImage(fog,0,0);
+    fctx.globalCompositeOperation='destination-out'; fctx.setTransform(z,0,0,z,-cx0*T*z,-cy0*T*z); fctx.beginPath(); for(const [px,py] of visPoly(viewer.x,viewer.y,s.sm)) fctx.lineTo(px*T,py*T); fctx.fill(); fctx.setTransform(1,0,0,1,0,0);
+    ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(fog,0,0);
   }
+  ctx.setTransform(1,0,0,1,0,0);
+  const big = s.ph==='pre' ? String(Math.max(1,Math.ceil(s.t))) : (s.ph==='live' && s.t>89.2 ? 'Action!' : '');
+  if(big){ ctx.save(); ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font=`${cv.width*(big.length>2?.12:.2)}px "Yatra One",serif`; ctx.fillStyle='#000'; ctx.fillText(big,cv.width/2+10,cv.height/2+10); ctx.fillStyle='#ff2e88'; ctx.fillText(big,cv.width/2+5,cv.height/2+5); ctx.fillStyle='#ffd34d'; ctx.fillText(big,cv.width/2,cv.height/2); ctx.restore(); }
 }
 
 function hud(s){
@@ -493,6 +547,30 @@ function hud(s){
   } else $('prog').hidden=true;
 }
 
+/* ================= feel + results ================= */
+function effects(s, me){
+  if(s.ph==='live') G.sawLive = true;
+  if(me){
+    if(G.lastHp!=null && me.hp < G.lastHp && s.rs===G.hpRs){ const f=$('flash'); f.classList.add('on'); setTimeout(()=>f.classList.remove('on'), 60); window.Disco && Disco.sfx('hit'); }
+    if(G.lastK!=null && (me.k||0) > G.lastK && window.PP){ PP.toast('<b>Takedown!</b> '+(me.k||0)+' this match'); window.Disco && Disco.sfx('kill'); }
+    G.lastHp = me.hp; G.hpRs = s.rs; G.lastK = me.k||0;
+  } else { G.lastHp = null; G.lastK = null; }
+  if(window.Disco){
+    if(s.ph==='pre'){ const c=Math.ceil(s.t); if(c!==G.lastCount){ G.lastCount=c; Disco.sfx('count'); } } else G.lastCount=null;
+    if(G.prevPh==='pre' && s.ph==='live') Disco.sfx('action');
+  }
+  G.prevPh = s.ph;
+  if(s.ph==='end' && !G.reported && G.sawLive){
+    G.reported = true; G.sawLive = false;
+    if(me && window.PP){
+      const won = s.win===me.tm;
+      const r = PP.report('breach', won, {kills:me.k||0, plants:me.pl||0});
+      G.result = {game:'Breach Line', headline: won ? 'Match won!' : 'Fought hard!', sub: (me.k||0)+' takedowns · '+s.sc[0]+' to '+s.sc[1], title:'Level '+r.level+' · '+r.title};
+    }
+  } else if(s.ph!=='end') G.reported = false;
+}
+$('shareRes').onclick = ()=>{ if(G.result && window.PP) PP.sharePoster({name:NICK, ...G.result, url:location.origin+'/breach'}); };
+
 /* ================= loop ================= */
 let lastT = performance.now(), slow = 0; const heard = new Set();
 function frame(now){
@@ -501,6 +579,11 @@ function frame(now){
   if(host){
     if(!G.wasHost && G.lastSeen) G.sim.load(G.lastSeen);
     G.sim.step(dt, humans());
+    const s0 = G.sim.state();
+    if(G.pub && s0.ph==='lobby'){
+      G.autoT = G.autoT==null ? 12 : G.autoT-dt; s0.auto = Math.max(0, Math.ceil(G.autoT));
+      if(G.autoT<=0){ const n = humans().length; G.sim.setSize(n>=4 ? 3 : 2); G.sim.start(humans()); G.autoT=null; G.sim.state().auto=null; }
+    } else { G.autoT=null; if(s0.auto!=null) s0.auto=null; }
     if(G.r && now-G.lastPub>66){ G.lastPub=now; G.r.presence({st:G.sim.state()}).catch(()=>{}); }
   } else if(G.wasHost && G.r && G.myId) G.r.presence({st:null}).catch(()=>{});
   G.wasHost = host;
@@ -509,12 +592,14 @@ function frame(now){
     if(s.rs!==G.myRs){ G.myRs=s.rs; G.me={x:me.x,y:me.y,a:me.a}; G.smooth={}; }
     if(s.ph==='live' && me.al){
       let mx=(G.keys.d?1:0)-(G.keys.a?1:0), my=(G.keys.s?1:0)-(G.keys.w?1:0);
+      if(G.touchMove){ mx=G.touchMove[0]; my=G.touchMove[1]; if(!G.myIn.f && (mx||my)) G.mouse=[G.me.x+mx*3, G.me.y+my*3]; }
       if(G.myIn.e) mx=my=0;
-      const l=Math.hypot(mx,my); if(l){ mx/=l; my/=l; lastMove=[mx,my]; const sp=4.5*dt*(G.myIn.f?.7:1); moveBy(G.me,mx*sp,my*sp); }
+      const l=Math.hypot(mx,my); if(l){ if(l>1||!G.touchMove){ mx/=l; my/=l; } { const n=Math.hypot(mx,my)||1; lastMove=[mx/n,my/n]; } const sp=4.5*dt*(G.myIn.f?.7:1); moveBy(G.me,mx*sp,my*sp); }
     }
     G.me.a = Math.atan2(G.mouse[1]-G.me.y, G.mouse[0]-G.me.x);
     if(now-G.lastPos>50){ G.lastPos=now; G.myIn.pos=[+G.me.x.toFixed(2),+G.me.y.toFixed(2),+G.me.a.toFixed(2),s.rs]; pushIn(); }
   }
+  effects(s, me);
   if(window.Disco){
     for(const t of s.tr){ const k=t.slice(0,4).join(','); if(!heard.has(k)){ heard.add(k); if(heard.size>200) heard.clear(); Disco.sfx('shot'); } }
     if(s.ph==='end' && !G.cheered){ G.cheered=true; Disco.sfx('win'); } if(s.ph!=='end') G.cheered=false;
