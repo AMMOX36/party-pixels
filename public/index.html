@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Party Pixels arcade</title>
+<meta name="claude:search" content="An original browser games portal with live multiplayer rooms. Pick a game, share the room link and play with friends on their own devices, or fill the room with bots. Includes Paint Rush, a real-time tile-painting race, and Box Claim, a turn-based dots-and-boxes duel, in a bright retro arcade look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15113a;--bg2:#1f1950;--panel:#2a2366;--ink:#fff8ee;--dim:#b9b2e6;--coral:#ff5d73;--sun:#ffd23f;--sky:#3ec1ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+a{color:var(--sun)}
+button,input{font:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px;font-weight:700;background:var(--sun);color:#1a1440}
+button.alt{background:var(--panel);color:var(--ink);border:2px solid #4a41a0}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input{font-size:16px;min-height:44px;border-radius:12px;border:2px solid #4a41a0;background:var(--bg);color:var(--ink);padding:0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:var(--bg2);border-bottom:3px solid #000}
+header .wrap{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap}
+.logo{font-family:"Lilita One";font-size:26px;color:var(--ink);text-decoration:none;display:flex;gap:10px;align-items:center}
+.logo i{width:28px;height:28px;border-radius:7px;background:conic-gradient(var(--coral) 0 25%,var(--sun) 0 50%,var(--sky) 0 75%,#5ee38b 0)}
+nav{margin-left:auto;display:flex;gap:18px}
+nav a{color:var(--dim);text-decoration:none;font-weight:500}
+nav a:hover{color:var(--ink)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:center;padding-top:40px;padding-bottom:48px}
+.hero h1{font-size:clamp(40px,6vw,64px)}
+.hero h1 span{color:var(--sun)}
+.hero p{color:var(--dim);font-size:18px;max-width:30em}
+.hero .btns{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.screen{background:#000;border-radius:20px;padding:12px;box-shadow:0 0 0 4px #4a41a0,0 18px 0 #0b0826}
+.screen canvas{display:block;width:100%;border-radius:10px}
+.screen small{display:block;color:var(--dim);margin-top:8px;text-align:center}
+section{padding:40px 0}
+.band{background:var(--bg2)}
+h2{font-size:clamp(30px,4vw,42px);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.card{background:var(--panel);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:3px solid #000;transition:transform .15s}
+.card:hover{transform:translateY(-4px)}
+.card .art{aspect-ratio:16/10;display:grid;place-items:center;font-family:"Lilita One";font-size:30px;color:#1a1440}
+.card .art canvas{width:100%;height:100%}
+.card .body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.card h3{font-size:24px}
+.card p{margin:0;color:var(--dim);font-size:15px;flex:1}
+.tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:#000;color:var(--ink)}
+.tag.live{background:#5ee38b;color:#0d2a17}
+.card a.play,.card button{align-self:flex-start;text-decoration:none;display:inline-grid;place-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--sun);color:#1a1440;font-weight:700}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.step{border-left:6px solid var(--coral);padding:4px 0 4px 16px}
+.step b{font-family:"Lilita One";font-size:22px;font-weight:400;display:block}
+.step p{margin:4px 0 0;color:var(--dim)}
+footer{padding:28px 0;color:var(--dim);font-size:14px;border-top:3px solid #000;background:var(--bg2)}
+/* game view */
+#game{display:none}
+body.ingame #home{display:none}
+body.ingame #game{display:block}
+.gbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:16px 0}
+.gbar h2{margin:0;font-size:34px}
+.gbar .sp{flex:1}
+.glay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding-bottom:40px}
+.stage{position:relative}
+.stage canvas{display:block;width:100%;border-radius:12px;touch-action:none;background:#0b0826}
+.over{position:absolute;inset:0;display:grid;place-items:center;background:rgba(11,8,38,.78);border-radius:12px;text-align:center;padding:20px}
+.over[hidden]{display:none}
+.over h3{font-size:clamp(28px,5vw,44px);color:var(--sun)}
+.over p{color:var(--dim);margin:8px 0 16px}
+.over .btns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.side{display:flex;flex-direction:column;gap:16px}
+.box{background:var(--panel);border-radius:16px;padding:16px;border:3px solid #000}
+.box h4{margin:0 0 10px;font-size:15px;color:var(--dim);font-weight:500}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.plist li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center}
+.plist .chip{width:18px;height:18px;border-radius:5px}
+.plist .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plist .nm em{font-style:normal;font-size:12px;color:var(--dim);margin-left:6px}
+.plist .sc{font-weight:700}
+.bar{height:6px;border-radius:3px;background:#000;grid-column:2/4;overflow:hidden}
+.bar i{display:block;height:100%}
+.row{display:flex;gap:8px}
+.row input{flex:1;width:100%}
+.status{font-size:14px;color:var(--dim)}
+.status b{color:#5ee38b}
+.status.off b{color:var(--coral)}
+.hud{display:flex;justify-content:space-between;font-family:"Lilita One";font-size:22px;margin-bottom:8px;gap:10px}
+.pad{display:none;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:8px;justify-content:center;margin-top:14px}
+.pad button{padding:0;font-size:22px;background:var(--panel);color:var(--ink);border:2px solid #4a41a0}
+.pad [data-d=u]{grid-column:2}
+.pad [data-d=l]{grid-column:1;grid-row:2}
+.pad [data-d=d]{grid-column:2;grid-row:2}
+.pad [data-d=r]{grid-column:3;grid-row:2}
+body.paint .pad{display:grid}
+@media(hover:hover) and (pointer:fine){body.paint .pad{display:none}}
+.link{font-size:13px;color:var(--dim);overflow-wrap:anywhere;margin-top:8px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.glay{grid-template-columns:1fr}nav{display:none}}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="logo" href="#home"><i></i>Party Pixels</a>
+  <nav><a href="#home">Games</a><a href="#how">How rooms work</a></nav>
+</div></header>
+
+<main id="home">
+  <div class="wrap hero">
+    <div>
+      <h1>Grab your friends.<br><span>Press start.</span></h1>
+      <p>Quick multiplayer games that run right in the browser. Open a room, send the link, and everyone plays on their own phone or laptop. No friends online? Fill the room with bots.</p>
+      <div class="btns">
+        <button id="heroPaint">Play Paint Rush</button>
+        <button class="alt" id="heroBox">Play Box Claim</button>
+      </div>
+    </div>
+    <div class="screen"><canvas id="demo" width="720" height="480" aria-label="Bots playing Paint Rush"></canvas><small>Live demo: four bots fighting over the floor in Paint Rush</small></div>
+  </div>
+
+  <section class="band"><div class="wrap">
+    <h2>Multiplayer games</h2>
+    <div class="grid" id="cards"></div>
+  </div></section>
+
+  <section id="how"><div class="wrap">
+    <h2>How rooms work</h2>
+    <div class="steps">
+      <div class="step"><b>1. Open a game</b><p>Every game opens a fresh private room with its own short code.</p></div>
+      <div class="step"><b>2. Share the link</b><p>Hit Copy invite and send it. Friends who open it land in the same room.</p></div>
+      <div class="step"><b>3. Host starts</b><p>The first player in is the host. They add bots and start the round.</p></div>
+      <div class="step"><b>4. Rematch</b><p>Rounds are short. When one ends you are back in the lobby, ready to go again.</p></div>
+    </div>
+  </div></section>
+</main>
+
+<main id="game"><div class="wrap">
+  <div class="gbar">
+    <button class="alt" id="back">← Games</button>
+    <h2 id="gTitle">Game</h2>
+    <span class="sp"></span>
+    <button id="copy">Copy invite</button>
+  </div>
+  <div class="glay">
+    <div>
+      <div class="hud"><span id="hudL"></span><span id="hudR"></span></div>
+      <div class="stage">
+        <canvas id="gc" width="960" height="640"></canvas>
+        <div class="over" id="over"><div>
+          <h3 id="oTitle">Lobby</h3>
+          <p id="oText"></p>
+          <div class="btns" id="oBtns">
+            <button id="start">Start round</button>
+            <button class="alt" id="addBot">+ Bot</button>
+            <button class="alt" id="rmBot">− Bot</button>
+          </div>
+        </div></div>
+      </div>
+      <div class="pad" aria-label="Direction pad">
+        <button data-d="u" aria-label="Up">▲</button><button data-d="l" aria-label="Left">◀</button><button data-d="d" aria-label="Down">▼</button><button data-d="r" aria-label="Right">▶</button>
+      </div>
+    </div>
+    <div class="side">
+      <div class="box">
+        <h4>Your name</h4>
+        <div class="row"><input id="nick" maxlength="14" autocomplete="off" aria-label="Your name"></div>
+      </div>
+      <div class="box">
+        <h4>Players</h4>
+        <ul class="plist" id="plist"></ul>
+      </div>
+      <div class="box">
+        <h4>Room <span id="code"></span></h4>
+        <div class="status" id="status">Connecting…</div>
+        <div class="link" id="link"></div>
+      </div>
+      <div class="box"><h4>How to play</h4><div id="howto" class="status"></div></div>
+    </div>
+  </div>
+</div></main>
+
+<footer><div class="wrap">Party Pixels · original games, made for playing together.</div></footer>
+
+<script>
+{
+const IN_CLAUDE = !!(window.claude && window.claude.use);
+const BASE = IN_CLAUDE ? 'https://claude.ai/artifact/HV2PtsBVKA1rTVBWkoFkH5' : location.origin + location.pathname;
+const COLORS = ['#ff5d73','#3ec1ff','#ffd23f','#5ee38b','#c08bff','#ff9a3c'];
+const $ = id => document.getElementById(id);
+const clean = s => (typeof s === 'string' ? s : '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,14) || 'Player';
+const rnd = n => Math.floor(Math.random()*n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- Paint Rush ---------- */
+function PaintSim(){
+  const W = 24, H = 16, LEN = 60;
+  let s = {ph:'lobby', t:0, g:'.'.repeat(W*H), p:[], st:null};
+  const acc = {}; let starT = 0;
+  const spawn = i => [[1,1],[W-2,H-2],[W-2,1],[1,H-2],[Math.floor(W/2),1],[Math.floor(W/2),H-2]][i];
+  const D = {u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]};
+  const freeSlot = () => { for(let i=0;i<6;i++) if(!s.p.some(p=>p.c===i)) return i; return -1; };
+  const paint = (x,y,c) => { if(x>=0&&y>=0&&x<W&&y<H){ const i=y*W+x; s.g = s.g.slice(0,i)+c+s.g.slice(i+1);} };
+  function add(id, n, bot){
+    const c = freeSlot(); if(c<0) return;
+    const [x,y] = spawn(c);
+    s.p.push({id, n, c, x, y, d: x<W/2?'r':'l', b: bot?1:0});
+    if(s.ph==='play') paint(x,y,String(c));
+  }
+  function start(){
+    s.ph='play'; s.t=LEN; s.g='.'.repeat(W*H); s.st=null; starT=3;
+    s.p = s.p.filter(p=>!p.gone);
+    s.p.forEach(p=>{ const [x,y]=spawn(p.c); p.x=x; p.y=y; p.d=x<W/2?'r':'l'; paint(x,y,String(p.c)); });
+  }
+  function counts(){ const n=[0,0,0,0,0,0]; for(const ch of s.g) if(ch!=='.') n[+ch]++; return n; }
+  function botDir(p){
+    const opts = Object.keys(D).filter(k=>{ const [dx,dy]=D[k]; const x=p.x+dx,y=p.y+dy; return x>=0&&y>=0&&x<W&&y<H; });
+    const good = opts.filter(k=>{ const [dx,dy]=D[k]; return s.g[(p.y+dy)*W+p.x+dx]!==String(p.c); });
+    if(s.st && Math.random()<.5){ const k = Math.abs(s.st[0]-p.x)>Math.abs(s.st[1]-p.y) ? (s.st[0]>p.x?'r':'l') : (s.st[1]>p.y?'d':'u'); if(opts.includes(k)) return k; }
+    if(good.includes(p.d) && Math.random()<.8) return p.d;
+    const pool = good.length?good:opts; return pool[rnd(pool.length)];
+  }
+  return {
+    W, H, kind:'paint', max:6,
+    state: () => s,
+    load(st){ if(st && st.g && st.g.length===W*H && Array.isArray(st.p)) s = JSON.parse(JSON.stringify(st)); },
+    counts,
+    cmd(c){
+      if(s.ph==='play') return;
+      if(c==='start' && s.p.length) start();
+      if(c==='bot') add('bot'+Date.now()+rnd(99), ['Zip','Bloop','Nova','Rex','Pixel','Mochi'][rnd(6)]+' bot', true);
+      if(c==='unbot'){ const i = s.p.map(p=>p.b).lastIndexOf(1); if(i>=0) s.p.splice(i,1); }
+    },
+    step(dt, humans){
+      const ids = new Set(humans.map(h=>h.id));
+      for(const p of s.p) if(!p.b){ if(!ids.has(p.id)) p.gone=1; else delete p.gone; }
+      if(s.ph!=='play') s.p = s.p.filter(p=>!p.gone);
+      for(const h of humans){ const p = s.p.find(p=>p.id===h.id); if(p){ p.n=h.nick; if(h.in && D[h.in.d]) p.nd=h.in.d; } else add(h.id, h.nick, false); }
+      if(s.ph==='play'){
+        s.t = Math.max(0, s.t-dt);
+        starT -= dt; if(!s.st && starT<=0) s.st=[1+rnd(W-2),1+rnd(H-2)];
+        for(const p of s.p){
+          if(p.gone) continue;
+          acc[p.id] = (acc[p.id]||0)+dt;
+          while(acc[p.id] >= 1/7.5){
+            acc[p.id] -= 1/7.5;
+            if(p.b) p.d = botDir(p); else if(p.nd) p.d = p.nd;
+            const [dx,dy] = D[p.d]||[0,0]; const x=p.x+dx,y=p.y+dy;
+            if(x>=0&&y>=0&&x<W&&y<H){ p.x=x; p.y=y; }
+            paint(p.x,p.y,String(p.c));
+            if(s.st && s.st[0]===p.x && s.st[1]===p.y){ for(let a=-2;a<=2;a++) for(let b=-2;b<=2;b++) paint(p.x+a,p.y+b,String(p.c)); s.st=null; starT=4+Math.random()*3; }
+          }
+        }
+        if(s.t<=0){ const n=counts(); let w=-1,best=-1; s.p.forEach(p=>{ if(n[p.c]>best){best=n[p.c];w=p.c;} }); s.ph='end'; s.win=w; s.t=6; }
+      } else if(s.ph==='end'){ s.t-=dt; if(s.t<=0){ s.ph='lobby'; } }
+      s.t = Math.round(s.t*100)/100;
+    }
+  };
+}
+
+function drawPaint(cv, s, sim, smooth, dt, me){
+  const ctx = cv.getContext('2d'), W = sim.W, H = sim.H;
+  const T = cv.width / W;
+  ctx.fillStyle = '#0b0826'; ctx.fillRect(0,0,cv.width,cv.height);
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+    const ch = s.g[y*W+x];
+    ctx.fillStyle = ch==='.' ? ((x+y)%2 ? '#1b1650' : '#211b5c') : COLORS[+ch];
+    if(ch!=='.') ctx.globalAlpha = .78;
+    ctx.fillRect(x*T, y*T, T, T); ctx.globalAlpha = 1;
+  }
+  if(s.st){
+    const [x,y] = s.st, cx=(x+.5)*T, cy=(y+.5)*T, r=T*(.42+.06*Math.sin(performance.now()/150));
+    ctx.fillStyle = '#fff'; ctx.beginPath();
+    for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, rr=i%2?r*.45:r; ctx.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr); }
+    ctx.fill();
+  }
+  for(const p of s.p){
+    if(p.gone) continue;
+    let m = smooth[p.id]; if(!m || Math.abs(m.x-p.x)>2 || Math.abs(m.y-p.y)>2) m = smooth[p.id] = {x:p.x,y:p.y};
+    const k = Math.min(1, dt*16); m.x += (p.x-m.x)*k; m.y += (p.y-m.y)*k;
+    const px = m.x*T, py = m.y*T, pad = T*.08;
+    ctx.fillStyle = '#000'; ctx.fillRect(px+pad, py+pad+T*.08, T-pad*2, T-pad*2);
+    ctx.fillStyle = COLORS[p.c]; ctx.fillRect(px+pad, py+pad, T-pad*2, T-pad*2);
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = p.id===me ? 3 : 0; if(p.id===me) ctx.strokeRect(px+pad, py+pad, T-pad*2, T-pad*2);
+    const [dx,dy] = {u:[0,-1],d:[0,1],l:[-1,0],r:[1,0]}[p.d]||[0,0];
+    const cx=px+T/2, cy=py+T/2+T*.02, ox=dy?T*.17:(dx?0:T*.17), oy=dx?T*.17:0;
+    for(const e of [-1,1]){
+      const ex=cx+dx*T*.13+e*ox, ey=cy+dy*T*.13+e*oy;
+      ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(ex,ey,T*.11,0,7); ctx.fill();
+      ctx.fillStyle='#000'; ctx.beginPath(); ctx.arc(ex+dx*T*.04,ey+dy*T*.04,T*.05,0,7); ctx.fill();
+    }
+    ctx.font = `700 ${Math.max(11,T*.42)}px Rubik,sans-serif`; ctx.textAlign='center';
+    const ty = m.y<1.2 ? py+T*1.45 : py-T*.18;
+    ctx.fillStyle = 'rgba(0,0,0,.6)'; const tw = ctx.measureText(p.n).width+8; ctx.fillRect(px+T/2-tw/2, ty-T*.42, tw, T*.52);
+    ctx.fillStyle = '#fff'; ctx.fillText(p.n, px+T/2, ty);
+  }
+}
+
+/* ---------- Box Claim ---------- */
+function BoxSim(){
+  const N = 5, HE = (N+1)*N, E = HE*2;
+  let s = {ph:'lobby', e:'.'.repeat(E), b:'.'.repeat(N*N), p:[], turn:0};
+  const seqs = {}; let botT = 0;
+  const boxEdges = (r,c) => [r*N+c, (r+1)*N+c, HE+r*(N+1)+c, HE+r*(N+1)+c+1];
+  const boxesOf = e => { const out=[]; if(e<HE){ const r=Math.floor(e/N), c=e%N; if(r>0) out.push([r-1,c]); if(r<N) out.push([r,c]); } else { const k=e-HE, r=Math.floor(k/(N+1)), c=k%(N+1); if(c>0) out.push([r,c-1]); if(c<N) out.push([r,c]); } return out; };
+  const sides = (r,c) => boxEdges(r,c).filter(e=>s.e[e]!=='.').length;
+  const set = (str,i,ch) => str.slice(0,i)+ch+str.slice(i+1);
+  function apply(e){
+    const cur = s.p[s.turn]; if(!cur || s.e[e]!=='.') return;
+    s.e = set(s.e, e, String(cur.c)); let got = 0;
+    for(const [r,c] of boxesOf(e)) if(sides(r,c)===4){ s.b = set(s.b, r*N+c, String(cur.c)); got++; }
+    if(!got) nextTurn();
+    if(!s.b.includes('.')){
+      const n = s.p.map(p=>[...s.b].filter(x=>x===String(p.c)).length); const best=Math.max(...n);
+      s.ph='end'; s.win = n.filter(x=>x===best).length>1 ? -1 : s.p[n.indexOf(best)].c; s.t=7;
+    }
+    botT = .7;
+  }
+  function nextTurn(){ for(let i=0;i<s.p.length;i++){ s.turn=(s.turn+1)%s.p.length; if(!s.p[s.turn].gone) return; } }
+  function botMove(){
+    const free = []; for(let e=0;e<E;e++) if(s.e[e]==='.') free.push(e);
+    const win = free.filter(e=>boxesOf(e).some(([r,c])=>sides(r,c)===3));
+    if(win.length) return win[rnd(win.length)];
+    const safe = free.filter(e=>boxesOf(e).every(([r,c])=>sides(r,c)<2));
+    const pool = safe.length?safe:free; return pool[rnd(pool.length)];
+  }
+  return {
+    N, HE, E, kind:'boxes', max:4, boxEdges,
+    state: () => s,
+    load(st){ if(st && st.e && st.e.length===E && Array.isArray(st.p)) s = JSON.parse(JSON.stringify(st)); },
+    counts(){ const n=[0,0,0,0,0,0]; for(const ch of s.b) if(ch!=='.') n[+ch]++; return n; },
+    cmd(c){
+      if(s.ph==='play') return;
+      if(c==='start' && s.p.length>=2){ s.p=s.p.filter(p=>!p.gone); s.ph='play'; s.e='.'.repeat(E); s.b='.'.repeat(N*N); s.turn=rnd(s.p.length); botT=.9; }
+      if(c==='bot' && s.p.length<4){ const used=s.p.map(p=>p.c); const c2=[0,1,2,3].find(i=>!used.includes(i)); s.p.push({id:'bot'+Date.now(), n:['Dot','Grid','Box','Edge'][c2]+' bot', c:c2, b:1}); }
+      if(c==='unbot'){ const i = s.p.map(p=>p.b).lastIndexOf(1); if(i>=0) s.p.splice(i,1); }
+    },
+    step(dt, humans){
+      const ids = new Set(humans.map(h=>h.id));
+      for(const p of s.p) if(!p.b){ if(!ids.has(p.id)) p.gone=1; else delete p.gone; }
+      if(s.ph!=='play') s.p = s.p.filter(p=>!p.gone);
+      for(const h of humans){
+        let p = s.p.find(p=>p.id===h.id);
+        const k = h.in && Number.isInteger(h.in.k) ? h.in.k : 0;
+        if(!p && s.ph!=='play' && s.p.length<4){ const used=s.p.map(p=>p.c); const c=[0,1,2,3].find(i=>!used.includes(i)); p={id:h.id,n:h.nick,c,b:0}; s.p.push(p); seqs[h.id]=k; }
+        if(!(h.id in seqs)) seqs[h.id]=k;
+        if(p) p.n = h.nick;
+        if(k>seqs[h.id]){ seqs[h.id]=k; const e=h.in.m; if(s.ph==='play' && p && s.p[s.turn]===p && Number.isInteger(e) && e>=0 && e<E) apply(e); }
+      }
+      if(s.ph==='play'){
+        const cur = s.p[s.turn];
+        if(cur && cur.gone) nextTurn();
+        else if(cur && cur.b){ botT-=dt; if(botT<=0) apply(botMove()); }
+      } else if(s.ph==='end'){ s.t-=dt; if(s.t<=0) s.ph='lobby'; }
+    }
+  };
+}
+
+function boxGeom(cv, sim){ const m = cv.width*.08, sp = (cv.width-2*m)/sim.N; return {m, sp, oy:(cv.height-sim.N*sp)/2}; }
+function edgeAt(cv, sim, x, y){
+  const {m,sp,oy} = boxGeom(cv,sim), N=sim.N; let best=-1, bd=sp*.32;
+  for(let e=0;e<sim.E;e++){
+    let cx,cy;
+    if(e<sim.HE){ const r=Math.floor(e/N),c=e%N; cx=m+(c+.5)*sp; cy=oy+r*sp; }
+    else { const k=e-sim.HE,r=Math.floor(k/(N+1)),c=k%(N+1); cx=m+c*sp; cy=oy+(r+.5)*sp; }
+    const d = Math.hypot(cx-x, cy-y); if(d<bd){ bd=d; best=e; }
+  }
+  return best;
+}
+function drawBoxes(cv, s, sim, hover, myTurnColor){
+  const ctx = cv.getContext('2d'), N = sim.N, {m,sp,oy} = boxGeom(cv,sim);
+  ctx.fillStyle = '#0b0826'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const ch = s.b[r*N+c]; if(ch==='.') continue;
+    ctx.fillStyle = COLORS[+ch]; ctx.globalAlpha=.55; ctx.fillRect(m+c*sp+4, oy+r*sp+4, sp-8, sp-8); ctx.globalAlpha=1;
+    const p = s.p.find(p=>p.c===+ch); ctx.fillStyle='#fff'; ctx.font=`${sp*.42}px "Lilita One",sans-serif`;
+    ctx.fillText(p ? p.n[0].toUpperCase() : '★', m+(c+.5)*sp, oy+(r+.5)*sp);
+  }
+  const line = (e, col, w) => {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap='round'; ctx.beginPath();
+    if(e<sim.HE){ const r=Math.floor(e/N),c=e%N; ctx.moveTo(m+c*sp, oy+r*sp); ctx.lineTo(m+(c+1)*sp, oy+r*sp); }
+    else { const k=e-sim.HE,r=Math.floor(k/(N+1)),c=k%(N+1); ctx.moveTo(m+c*sp, oy+r*sp); ctx.lineTo(m+c*sp, oy+(r+1)*sp); }
+    ctx.stroke();
+  };
+  for(let e=0;e<sim.E;e++){ if(s.e[e]!=='.') line(e, COLORS[+s.e[e]], sp*.09); else line(e, '#2a2366', sp*.05); }
+  if(hover>=0 && s.e[hover]==='.' && myTurnColor>=0){ ctx.globalAlpha=.6; line(hover, COLORS[myTurnColor], sp*.09); ctx.globalAlpha=1; }
+  ctx.fillStyle='#fff8ee';
+  for(let r=0;r<=N;r++) for(let c=0;c<=N;c++){ ctx.beginPath(); ctx.arc(m+c*sp, oy+r*sp, sp*.07, 0, 7); ctx.fill(); }
+}
+
+/* ---------- catalogue ---------- */
+const GAMES = {
+  paint:{title:'Paint Rush', sim:PaintSim, ratio:16/24, desc:'Race around the floor painting tiles your colour for 60 seconds. Grab stars for a big splash. Most tiles wins.', tags:['Live','2 to 6 players','Real-time'],
+    how:'Arrow keys or WASD to steer (swipe or use the pad on a phone). You keep moving, so plan your turns. Stars paint a big square around you. Painting over others steals their tiles.'},
+  boxes:{title:'Box Claim', sim:BoxSim, ratio:1, desc:'Take turns drawing lines between dots. Close a box to claim it and go again. Biggest territory wins.', tags:['Live','2 to 4 players','Turn-based'],
+    how:'On your turn, tap a gap between two dots to draw a line. Close the fourth side of a box to claim it and take another turn. Avoid drawing the third side of a box.'}
+};
+const EXTRA = [
+  {title:'Office Run', desc:'Solo retro runner. Dodge meetings, bugs and the manager to survive the workday.', tags:['Solo','Runner'], href:'https://claude.ai/artifact/QDvye1tLPo2sMLxPGRdWnC', color:'#ff9a3c'},
+  {title:'Alien city', desc:'Turn into an alien and roam a city. In the works.', tags:['Coming soon'], color:'#5ee38b'}
+];
+$('cards').innerHTML = Object.entries(GAMES).map(([k,g])=>`<article class="card"><div class="art"><canvas data-mini="${k}" width="400" height="250"></canvas></div><div class="body"><div class="tags">${g.tags.map((t,i)=>`<span class="tag${i?'':' live'}">${t}</span>`).join('')}</div><h3>${g.title}</h3><p>${g.desc}</p><button data-go="${k}">Open a room</button></div></article>`).join('')
+ + EXTRA.map(g=>`<article class="card"><div class="art" style="background:${g.color}">${g.title}</div><div class="body"><div class="tags">${g.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div><h3>${g.title}</h3><p>${g.desc}</p>${g.href?`<a class="play" href="${g.href}" target="_blank" rel="noopener">Play</a>`:''}</div></article>`).join('');
+
+/* ---------- demo + mini previews (bots only) ---------- */
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const demo = PaintSim(); for(let i=0;i<4;i++) demo.cmd('bot'); demo.cmd('start');
+const demoSmooth = {};
+const miniBox = BoxSim(); miniBox.cmd('bot'); miniBox.cmd('bot'); miniBox.cmd('start');
+let lastT = performance.now();
+
+/* ---------- room plumbing ---------- */
+let roomNS = null;
+/* Outside Claude, the same room calls run over our own WebSocket server (server.js). */
+function wsRoomNS(){
+  if(!/^https?:$/.test(location.protocol)) return null;
+  return { join(name){ return new Promise((resolve, reject)=>{
+    const ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws?room='+encodeURIComponent(name));
+    const peers = new Map(); let me = null, snap = [], subs = [], errs = [], ok = false;
+    const publish = () => { snap = Object.freeze([...peers].map(([id,pr])=>Object.freeze({peer:id, presence:pr, isMe:id===me, sameTab:id===me, kind:'viewer', guest:false, by:null}))); subs.forEach(f=>f({peers:snap})); };
+    const merge = (id, patch) => { const pr = {...(peers.get(id)||{})}; for(const k in patch){ if(patch[k]===null) delete pr[k]; else pr[k]=patch[k]; } peers.set(id, Object.freeze(pr)); };
+    const api = {
+      name,
+      onPeers(f, onErr){ subs.push(f); if(onErr) errs.push(onErr); setTimeout(()=>f({peers:snap}),0); return ()=>{ subs=subs.filter(x=>x!==f); }; },
+      presence(patch){ if(me){ merge(me, patch); publish(); } if(ws.readyState===1) ws.send(JSON.stringify({t:'p', patch})); return Promise.resolve(); },
+      peers: () => snap,
+      connected: () => ws.readyState===1,
+      leave(){ subs=[]; errs=[]; ws.close(); return Promise.resolve(); }
+    };
+    ws.onmessage = e => {
+      let m; try{ m = JSON.parse(e.data); }catch(x){ return; }
+      if(m.t==='hello'){ me = m.you; (m.peers||[]).forEach(p=>merge(p.peer, p.presence||{})); ok = true; resolve(api); publish(); }
+      else if(m.t==='p'){ merge(m.peer, m.patch||{}); publish(); }
+      else if(m.t==='left'){ peers.delete(m.peer); publish(); }
+    };
+    ws.onclose = () => { if(!ok) reject(new Error('closed')); errs.forEach(f=>f({code:'upstream_error', message:'disconnected'})); };
+  }); } };
+}
+const roomP = (IN_CLAUDE ? window.claude.use('room') : Promise.resolve(wsRoomNS())).then(r=>(roomNS=r)).catch(()=>null);
+let NICK = (()=>{ try{ return localStorage.getItem('arcade.nick'); }catch(e){ return null; } })() || ('Player'+(10+rnd(90)));
+$('nick').value = NICK;
+let G = null;
+
+function newCode(){ const a='abcdefghjkmnpqrstuvwxyz23456789'; let s=''; for(let i=0;i<5;i++) s+=a[rnd(a.length)]; return s; }
+
+function enter(kind, code){
+  leave();
+  const def = GAMES[kind];
+  G = {kind, def, code, sim:def.sim(), r:null, peers:[], myId:'me', myIn:{}, seq:0, lastPub:0, wasHost:true, lastSeen:null, smooth:{}, hover:-1, offline:false, since:Date.now()};
+  document.body.classList.add('ingame'); document.body.classList.toggle('paint', kind==='paint');
+  $('gTitle').textContent = def.title; $('code').textContent = code.toUpperCase(); $('howto').textContent = def.how;
+  $('link').textContent = BASE + '#' + kind + '-' + code;
+  const cv = $('gc'); cv.width = 960; cv.height = Math.round(960*def.ratio);
+  setStatus();
+  const mine = G;
+  const timer = setTimeout(()=>{ if(G===mine && !G.r){ G.offline=true; setStatus(); } }, 5000);
+  roomP.then(async ns=>{
+    if(G!==mine) return;
+    if(!ns){ G.offline=true; setStatus(); return; }
+    try{
+      const r = await ns.join(kind+'-'+code);
+      if(G!==mine){ r.leave(); return; }
+      clearTimeout(timer);
+      G.r = r; G.offline=false; G.myId=null;
+      r.onPeers(ch=>{ if(G!==mine) return; G.peers = ch.peers; const me = ch.peers.find(p=>p.sameTab); if(me) G.myId = me.peer; renderSide(); setStatus(); }, ()=>{ if(G===mine){ G.r=null; G.myId='me'; G.offline=true; setStatus(); } });
+      r.presence({nick:NICK, in:G.myIn, since:G.since}).catch(()=>{});
+      setStatus();
+    }catch(e){ G.offline=true; setStatus(); }
+  });
+  window.scrollTo(0,0);
+}
+function leave(){ if(G && G.r) G.r.leave().catch(()=>{}); G=null; document.body.classList.remove('ingame','paint'); }
+
+function humans(){
+  if(!G.r) return [{id:'me', nick:NICK, in:G.myIn}];
+  const list = G.peers.filter(p=>p.kind==='viewer' && p.presence && typeof p.presence.nick==='string')
+    .map(p=>({id:p.peer, nick:p.sameTab?NICK:clean(p.presence.nick), in:p.sameTab?G.myIn:(p.presence.in&&typeof p.presence.in==='object'?p.presence.in:{})}));
+  if(G.myId && !list.some(h=>h.id===G.myId)) list.push({id:G.myId, nick:NICK, in:G.myIn});
+  return list;
+}
+function hostId(){
+  const since = h => { if(h.id===G.myId) return G.since; const p = G.peers.find(p=>p.peer===h.id); const v = p && p.presence && p.presence.since; return typeof v==='number' ? v : Infinity; };
+  const list = humans().sort((a,b)=> since(a)-since(b) || (a.id<b.id?-1:1)); return list[0] && list[0].id;
+}
+function amHost(){ return !G.r || (G.myId && hostId()===G.myId); }
+function curState(){
+  if(amHost()) return G.sim.state();
+  const h = G.peers.find(p=>p.peer===hostId());
+  const st = h && h.presence && h.presence.st;
+  if(st && typeof st==='object'){ G.lastSeen = st; G.sim.load(st); }
+  return G.sim.state();
+}
+function setIn(v){ G.myIn = v; if(G.r) G.r.presence({in:v}).catch(()=>{}); }
+
+function setStatus(){
+  if(!G) return;
+  const el = $('status');
+  if(G.r){ const n = humans().length; el.className='status'; el.innerHTML = `<b>● Online</b> · ${n} ${n===1?'person':'people'} here${amHost()?' · you are host':''}`; }
+  else if(G.offline){ el.className='status off'; el.innerHTML = `<b>● Offline</b> · playing locally with bots. ${IN_CLAUDE ? 'Friends join live when they open the invite while signed in to Claude.' : 'Could not reach the game server.'}`; }
+  else { el.className='status'; el.textContent='Connecting…'; }
+}
+
+function renderSide(){
+  if(!G) return;
+  const s = curState(), n = G.sim.counts(), total = G.kind==='paint' ? G.sim.W*G.sim.H : G.sim.N*G.sim.N;
+  const host = G.r ? hostId() : 'me', me = G.r ? G.myId : 'me';
+  const rows = s.p.filter(p=>!p.gone).map(p=>`<li><span class="chip" style="background:${COLORS[p.c]}"></span><span class="nm">${esc(p.n)}${p.id===me?'<em>you</em>':''}${p.id===host?'<em>host</em>':''}</span><span class="sc">${n[p.c]}</span><span class="bar"><i style="width:${(100*n[p.c]/total).toFixed(1)}%;background:${COLORS[p.c]}"></i></span></li>`);
+  const spect = humans().filter(h=>!s.p.some(p=>p.id===h.id)).map(h=>`<li><span class="chip" style="background:#4a41a0"></span><span class="nm">${esc(h.nick)}<em>watching</em></span><span></span></li>`);
+  const html = rows.concat(spect).join('') || '<li class="status">Nobody yet</li>';
+  if($('plist').innerHTML!==html) $('plist').innerHTML = html;
+}
+
+function updateOverlay(s){
+  const host = amHost(), over = $('over');
+  if(s.ph==='play'){ over.hidden = true; return; }
+  over.hidden = false;
+  const names = c => { const p = s.p.find(p=>p.c===c); return p ? p.n : 'Someone'; };
+  if(s.ph==='end'){
+    $('oTitle').textContent = s.win===-1 ? "It's a tie!" : names(s.win)+' wins!';
+    $('oText').textContent = 'Back to the lobby in '+Math.ceil(s.t)+'…';
+    $('oBtns').hidden = true; return;
+  }
+  $('oBtns').hidden = !host;
+  $('oTitle').textContent = 'Lobby';
+  const need = G.kind==='boxes' && s.p.length<2;
+  $('oText').textContent = host
+    ? (need ? 'Box Claim needs 2 players. Invite a friend or add a bot.' : 'Copy the invite for friends, add bots if you like, then start.')
+    : 'Waiting for the host to start the round.';
+  $('start').disabled = !s.p.length || need;
+  $('addBot').disabled = s.p.length >= G.sim.max;
+  $('rmBot').disabled = !s.p.some(p=>p.b);
+}
+
+function updateHud(s){
+  if(G.kind==='paint'){
+    $('hudL').textContent = s.ph==='play' ? 'Time '+Math.ceil(s.t) : 'Paint Rush';
+    $('hudR').textContent = s.ph==='play' ? 'Stars splash 5×5' : '';
+  } else {
+    const cur = s.p[s.turn];
+    const me = G.r ? G.myId : 'me';
+    $('hudL').textContent = s.ph==='play' && cur ? (cur.id===me ? 'Your turn' : cur.n+"'s turn") : 'Box Claim';
+    $('hudL').style.color = s.ph==='play' && cur ? COLORS[cur.c] : '';
+    $('hudR').textContent = s.ph==='play' ? [...s.e].filter(x=>x==='.').length+' lines left' : '';
+  }
+}
+
+/* ---------- main loop ---------- */
+let sideT = 0;
+function frame(now){
+  const dt = Math.min(.1, (now-lastT)/1000); lastT = now;
+  if(!G){
+    if(!reduce){ demo.step(dt, []); if(demo.state().ph==='lobby') demo.cmd('start'); }
+    drawPaint($('demo'), demo.state(), demo, demoSmooth, dt, null);
+    const mp = document.querySelector('[data-mini=paint]'), mb = document.querySelector('[data-mini=boxes]');
+    if(mp){ const c=mp.getContext('2d'); c.drawImage($('demo'),0,0,mp.width,mp.height); }
+    if(mb){ if(!reduce){ miniBox.step(dt, []); if(miniBox.state().ph==='lobby') miniBox.cmd('start'); } drawBoxesMini(mb); }
+  } else {
+    const host = amHost();
+    if(host){
+      if(!G.wasHost && G.lastSeen) G.sim.load(G.lastSeen);
+      G.sim.step(dt, humans());
+      if(G.r && now-G.lastPub > 80){ G.lastPub = now; G.r.presence({st:G.sim.state()}).catch(()=>{}); }
+    } else if(G.wasHost && G.r && G.myId){ G.r.presence({st:null}).catch(()=>{}); }
+    G.wasHost = host;
+    const s = curState();
+    const me = G.r ? G.myId : 'me';
+    if(G.kind==='paint') drawPaint($('gc'), s, G.sim, G.smooth, dt, me);
+    else { const cur = s.p[s.turn]; drawBoxes($('gc'), s, G.sim, G.hover, s.ph==='play' && cur && cur.id===me ? cur.c : -1); }
+    updateOverlay(s); updateHud(s);
+    sideT -= dt; if(sideT<=0){ sideT=.25; renderSide(); setStatus(); }
+  }
+  requestAnimationFrame(frame);
+}
+const miniBig = document.createElement('canvas'); miniBig.width = 500; miniBig.height = 500;
+function drawBoxesMini(cv){
+  const big = miniBig;
+  drawBoxes(big, miniBox.state(), miniBox, -1, -1);
+  const c = cv.getContext('2d'); c.fillStyle='#0b0826'; c.fillRect(0,0,cv.width,cv.height);
+  c.drawImage(big, (cv.width-cv.height)/2, 0, cv.height, cv.height);
+}
+
+/* ---------- routing ---------- */
+function route(){
+  const h = location.hash.slice(1);
+  const m = h.match(/^(paint|boxes)(?:-([a-z0-9]{4,8}))?$/);
+  if(m){
+    if(!m[2]){ location.replace('#'+m[1]+'-'+newCode()); return; }
+    if(!G || G.kind!==m[1] || G.code!==m[2]) enter(m[1], m[2]);
+  } else {
+    if(G) leave();
+    if(h==='how') { const el=$('how'); if(el) el.scrollIntoView(); }
+  }
+}
+addEventListener('hashchange', route);
+
+/* ---------- input ---------- */
+document.addEventListener('click', e=>{ const b = e.target.closest('[data-go]'); if(b) location.hash = b.dataset.go; });
+$('heroPaint').onclick = ()=>{ location.hash='paint'; };
+$('heroBox').onclick = ()=>{ location.hash='boxes'; };
+$('back').onclick = ()=>{ location.hash='home'; };
+$('start').onclick = ()=>{ if(G && amHost()) G.sim.cmd('start'); };
+$('addBot').onclick = ()=>{ if(G && amHost()) G.sim.cmd('bot'); };
+$('rmBot').onclick = ()=>{ if(G && amHost()) G.sim.cmd('unbot'); };
+$('copy').onclick = async ()=>{
+  if(!G) return; const url = BASE+'#'+G.kind+'-'+G.code;
+  try{ await navigator.clipboard.writeText(url); $('copy').textContent='Copied!'; }
+  catch(e){ $('copy').textContent='Copy the link below'; const r=document.createRange(); r.selectNodeContents($('link')); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+  setTimeout(()=>{ $('copy').textContent='Copy invite'; }, 1800);
+};
+$('nick').addEventListener('input', ()=>{
+  NICK = clean($('nick').value); try{ localStorage.setItem('arcade.nick', NICK); }catch(e){}
+  if(G && G.r) G.r.presence({nick:NICK}).catch(()=>{});
+});
+const KEYS = {ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r',w:'u',s:'d',a:'l',d:'r',W:'u',S:'d',A:'l',D:'r'};
+addEventListener('keydown', e=>{
+  if(!G || G.kind!=='paint' || e.target.tagName==='INPUT') return;
+  const d = KEYS[e.key]; if(!d) return;
+  e.preventDefault(); if(G.myIn.d!==d) setIn({d});
+});
+document.querySelectorAll('.pad button').forEach(b=>b.addEventListener('pointerdown', e=>{ e.preventDefault(); if(G) setIn({d:b.dataset.d}); }));
+const gc = $('gc'); let sw = null;
+const pos = e => { const r = gc.getBoundingClientRect(); return [(e.clientX-r.left)*gc.width/r.width, (e.clientY-r.top)*gc.height/r.height]; };
+gc.addEventListener('pointerdown', e=>{
+  if(!G) return;
+  if(G.kind==='paint'){ sw = [e.clientX, e.clientY]; return; }
+  const s = curState(), cur = s.p[s.turn], me = G.r ? G.myId : 'me';
+  if(s.ph!=='play' || !cur || cur.id!==me) return;
+  const [x,y] = pos(e); const ed = edgeAt(gc, G.sim, x, y);
+  if(ed>=0 && s.e[ed]==='.') setIn({m:ed, k:++G.seq + Date.now()});
+});
+gc.addEventListener('pointermove', e=>{
+  if(!G) return;
+  if(G.kind==='paint' && sw){ const dx=e.clientX-sw[0], dy=e.clientY-sw[1]; if(Math.hypot(dx,dy)>24){ setIn({d: Math.abs(dx)>Math.abs(dy) ? (dx>0?'r':'l') : (dy>0?'d':'u')}); sw=[e.clientX,e.clientY]; } return; }
+  if(G.kind==='boxes'){ const [x,y]=pos(e); G.hover = edgeAt(gc, G.sim, x, y); }
+});
+addEventListener('pointerup', ()=>{ sw=null; });
+gc.addEventListener('pointerleave', ()=>{ if(G) G.hover=-1; });
+
+route();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
